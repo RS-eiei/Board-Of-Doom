@@ -1,13 +1,13 @@
 {
-  "name": "Sci-Fi Grid",
-  "short_name": "SciFiGrid",
-  "description": "เกมต่อสู้บนตาราง สไตล์ไซไฟ",
+  "name": "Board Of Doom",
+  "short_name": "Board Of Doom",
+  "description": "Board Of Doom - เกมต่อสู้บนตาราง",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#050b14",
-  "theme_color": "#28e0ff",
+  "background_color": "#fbf7ee",
+  "theme_color": "#fbf7ee",
   "icons": [
     {
       "src": "icon-192.png",
