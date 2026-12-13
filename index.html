@@ -9299,7 +9299,7 @@ let introActive=false,introTimers=[];
 function stopIntro(){
   introTimers.forEach(clearTimeout);introTimers=[];
   const el=document.getElementById('introOv');if(el)el.remove();
-  introActive=false;
+  introActive=false;applyViewport();
 }
 function introCard(i,size){
   const u=state.units[i],ch=CHARACTERS.find(c=>c.id===u.charId)||CHARACTERS[0],slot=state.playerSlots[i];
@@ -9353,15 +9353,17 @@ function introSpawns(ov,ids,W,H){
 function playIntro(){
   stopIntro();
   const ids=activeIndices();if(ids.length<2)return;
-  introActive=true;turnTimerLastKey=null;
+  introActive=true;turnTimerLastKey=null;applyViewport();
   const te=document.getElementById('turnTimer');if(te)te.textContent='';
   const ov=document.createElement('div');ov.id='introOv';document.body.appendChild(ov);
+  introTimers.push(setTimeout(()=>{
   const W=window.innerWidth,H=window.innerHeight;
   if(isTeamMode())introTeams(ov,ids,W,H);else introSpawns(ov,ids,W,H);
   const v=document.createElement('div');v.className='ivs';v.textContent='VS';
   v.style.fontSize=Math.round(Math.min(W,H)*(isTeamMode()&&ids.length>2?.14:.2))+'px';ov.appendChild(v);
-  introTimers=[setTimeout(()=>ov.classList.add('out'),4000),
-    setTimeout(()=>{stopIntro();turnTimerLastKey=null;render();refresh();},4800)];
+  },150));
+  introTimers.push(setTimeout(()=>ov.classList.add('out'),4000),
+    setTimeout(()=>{stopIntro();turnTimerLastKey=null;render();refresh();},4800));
 }
 /* ---- ออนไลน์: เจ้าของห้องกดเริ่มเกม ทุกเครื่องจะเห็นอนิเมชั่นพร้อมกัน ---- */
 function syncStartBar(){
@@ -9384,4 +9386,22 @@ function syncStartBar(){
 }
 const introRefreshBase=refresh;
 refresh=function(){introRefreshBase();syncStartBar();};
+</script>
+<style>
+/* หน้าเล่นบนมือถือใช้เลย์เอาต์แบบจอคอม จึงขยายหน้าต่างป๊อปอัปให้ยังอ่านออก */
+body.wideview>div[style*="inset: 0"]:not([style*="pointer-events"])>*,
+body.wideview #detailModal>*{zoom:2;max-height:44vh;overflow:auto;}
+body.wideview #toast{zoom:2;}
+</style>
+<script>
+/* ---- ตอนเล่น: กระดานซ้าย แผงคำสั่งขวา เห็นครบในจอเดียว (กว้าง 980) ---- */
+const viewMeta=document.querySelector('meta[name=viewport]'),viewBase=viewMeta.getAttribute('content');
+function applyViewport(){
+  const wide=screen.width<980&&!introActive&&document.getElementById('gameScreen').style.display==='block';
+  const next=wide?'width=980,initial-scale='+(screen.width/980).toFixed(4)+',viewport-fit=cover':viewBase;
+  if(viewMeta.getAttribute('content')!==next)viewMeta.setAttribute('content',next);
+  document.body.classList.toggle('wideview',wide);
+}
+const showBase=show;
+show=function(id){showBase(id);applyViewport();};
 </script>
