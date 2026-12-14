@@ -3090,14 +3090,16 @@ function pushState(){
         try{const doc=ownState(state);lastSentSig=stateSig(doc);await dbDoc.set(doc);}
         catch(e){if(!pushWarned){pushWarned=true;log('⚠️ ส่งข้อมูลเข้าห้องไม่สำเร็จ: '+((e&&e.message)||e));}}
       }while(pushAgain);
-    }finally{pushing=false;}
+    }finally{pushing=false;const ps=pendingSnap;pendingSnap=null;if(ps)setTimeout(()=>onRoomSnap(ps),0);}
   })();
 }
+let pendingSnap=null;
 
 function onRoomSnap(snap){if(snap&&snap.exists){
       if(!online)return;
       if(snap.metadata&&snap.metadata.hasPendingWrites)return;
-      if(pushing||pushAgain)return;
+      /* ระหว่างส่งข้อมูลของเรา ห้ามทิ้งข้อมูลเทิร์นของอีกฝั่ง: เก็บไว้แล้วนำมาใช้หลังส่งเสร็จ */
+      if(pushing||pushAgain){pendingSnap=snap;return;}
       const nw=ownState(snap.data()),old=state;
       if(lastSentSig!==null&&stateSig(nw)===lastSentSig)return;
       lastSentSig=null;
@@ -9422,7 +9424,7 @@ dkUlt=function(p,x,y){sbsStart(x,y,false);return sbsDkBase(p,x,y);};
 </script>
 <script>
 /* ===== หน้าเลือกตัวละคร: ตัวที่เพิ่มใหม่ไปอยู่หน้า 2 ===== */
-const PAGE2_IDS=['supremeba','prophet','thunder','asta'];
+const PAGE2_IDS=['supremeba','prophet','thunder','asta','mraura'];
 let charPage=1,charPageSel=null;
 const pgBase=renderCharScreen;
 renderCharScreen=function(){
@@ -9471,7 +9473,7 @@ renderCharScreen=function(){
 /* ===== หน้าเลือกตัวละคร: ช่องค้นหา + กรองหมวดหมู่ (อยู่เหนือปุ่มเปลี่ยนหน้า) ===== */
 const CS_CAT={
   ranged:['gilgamesh','gokudera','usop','hunt'],
-  fighter:['luffy','santa','bakugo','chara','hakari','kirito','shinra','rin','phainon','ryohei','yamamoto','wemmbu','gregor','mahoraga','regent','asta'],
+  fighter:['luffy','santa','bakugo','chara','hakari','kirito','shinra','rin','phainon','ryohei','yamamoto','wemmbu','gregor','mahoraga','regent','asta','mraura'],
   assassin:['tsuna','naoya','zenitsu','kid','yato','darkking','kabuto'],
   tank:['lambo','crate9x','shieldy'],
   mage:['supremeba','thunder','enkidu','sans','mozart','gojo','nami','kruba'],
@@ -9509,6 +9511,252 @@ renderCharScreen=function(){
   });
   pager.style.display=active?'none':'';
 };
+</script>
+<script>
+/* ===== Mr.AURA (ไฟเตอร์ — ระบบ AURA) ===== */
+const MR_IMG='data:image/webp;base64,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';
+const MR_THUMB='data:image/webp;base64,UklGRggFAABXRUJQVlA4IPwEAABQGwCdASqAAIAAPlEmkEUjoiGUStSsOAUEtIAJ9h/G+G/YAlDHCfVb8nxUzOHxf+g79fLQeKtHr/u/UP/5vNJ9I+wb0lPRc/Y4q2QRfvwE95JZNF89EL/qZ3QQOgymBqDpKBH4xixuCiky+qsfeZj1DCzqfpp+8eEtmMA3M1vtc1YlF7HsU+9xcTjYJCEAvlVsFY1v92RB+FaAga01mpEe4GD/6K1qQk/Vh7QKrQ9Ij3hNejmhtSt1ltnnv4uv75eFD2LjShXl+1YzugfIUf6VtG2VRWbjyNGu4wZhKWDV+XbAIAD+/XcBc36XiFIR+U/+dBx87/GL1mttDcRQ6VEzUCoic4YDLjfpa9MWOyYezL1o0ueUkKfP18Uiliaj8qPPx36w5Nhw4pwtPvlzaoDSyeyhdgg5yGfUufby9Bex5gDLgGR//N/R1MSOFHrtpJ/t4eaTwmIz637+lf7Ge1dHFUBZA4uy/mCP/+j06ZFfG56z7rWEE9NmqQZTw/RySfMeUNX9JWZljgZclXOIn8j69p9kVJBCSGEuQwaOjLtyAzTER5IKYVVvHn7Ap+dM9SD39oYcVN9g/wOzvLBF0ocmQns6E4YCncOcSVwd+6j9fjlaYnf8jDRtFWsqWM0pCwiE1CzrKkQ7VK4STroLBp+S0tBN/4BMcS3reit4EY97td7N+f75+S075a4+nvefAzbzBmL0Q95ok+TcuU2Itkm1hfYhJ2plqDG2Pzqn3tPNi+z8E4OgENDo20cXi3l0+E3kUWWamYv784h1GsP5L2H7+pDaO9yxdaU0GEP9jZXSHOYBcFjK4cuN/U9+3FaahtK/YRpfWB0SZum08pTHI+hnYGxh166ukB9Ve8asq4W4Zyuvz+IeYFwD3aqUWpDhLsrgJTL+j8NtAj9h6UM3C0wsWSfOx63+c2D2rjPZcOIKurlDv7jn0lu++NkvcNUph3UklysRBfw88E/yH8a/n3LN3Gqvu6O01soUXX9rMX0TVRCRHTtlQIT/AqEJTVy+6kWPPB2JRdX9NFwdGLuB6IoyP2POEnhwbf5l+HLp+GNbFPPKY4cVjNfAaXO81va30r2Um3OXRPJkOUtk/cLLM1F5pyeXManPUAIbFd59jJopKfw1/da5UbXOFO3OvdrxrK7IfevFVzS7ppqTyNUgOeV7d8h72VaDTK3RYygKX1OV1WcI11S7ymtYNZbuIMREK+b8dbsoX89zqkDDaiRa8dZ+aCX1EpgS4A6TaAx8TvSSjR5TiKqGwOmAOnz5Z2yP5BORyDRcJvuuaEBmedUgSAeClDtKh9R4nUBm8q8kdyzUKoUVw/h0tEo/4sPqrEc4wmcBurOgI2jZxuvgcnOqeYYlZCFQFN37IXVpuzcnASBIjrDss4EUefvdft595PEYq9Cko0qNMSVgU2E4iOdVJokQP+MOFQRnyHNqo4Fudw0PhRVjtZZ5Pzm2js+4QQHDG5rjjedmH/+AKD0vr8R67bJaRALW97erooTH5ZndSbvq07Hj+HXlyAr/YvuEfcnaqV9hOJYHRHjjdZiJXBghh5QbjkvVsBJ8fxD6gvg+pmjeet6s/qIT0O0F9Hg2yUHv7rFY5pEkxs9TY9K1p9brlPSWpqSefAf3WAJeYPEuLq3KcIca5oraIGCa0R6KKvQdPsZ+GBszBOPDkqtDLH0iyNGxZm5afvE2DZ/LHgAA';
+CHARACTERS.push({id:'mraura',name:'Mr.AURA',hp:10,atk:3,move:4,atkRange:1,shield:0,
+  s1:'วาร์ปไปข้างศัตรูในระยะ 7 ช่องรอบตัว รัวหมัด 8 ครั้ง ครั้งละ 1 ดมจ แล้วกลับที่เดิม (CD4)',
+  s2:'พุ่ง 7 ช่องตามทิศที่เลือก ทะลุศัตรู (ทุกตัวที่ผ่าน -2 เลือด) ทิ้งร่างเงาไว้ 2 เทิร์น กดอีกครั้งเพื่อกลับไปที่ร่างเงา (CD5)',
+  sUlt:'True Aura Farmer (อยู่ 4 เทิร์น แล้วจึงนับ CD7): หลบหลีก 40% เป็น 90% | ศัตรูที่ไม่โจมตี Mr.AURA ในเทิร์นนั้นจะโดนดาเมจ = AURA ของเขา (ทั้งแมพ)',
+  passive:'ถูกโจมตีมีโอกาส 40% หลบได้ และได้ AURA แบบสุ่ม (ยิ่งค่าสูงยิ่งออกยาก)',
+  passive2:'AURA 1 หน่วยที่ได้รับ = เลือดสูงสุด+1, ฟื้นเลือด+1, เดิน+1, ดาเมจ+1 (แบ่งให้เพื่อนได้สูงสุด 10 AURA ต่อคน)',
+  passiveId:'mraura',b1:'สกิล1 วาร์ปรัวหมัด',b2:'สกิล2 พุ่งทะลุ / ร่างเงา',bu:'Ultimate: True Aura Farmer',img:MR_IMG,thumb:MR_THUMB});
+RANGES.mraura={s1:'7 ช่อง',s2:'เส้นตรง 7 ช่อง',u:'ตัวเอง'};
+const isMr=u=>!!u&&u.charId==='mraura';
+
+/* ตารางสุ่ม AURA (ออกน้อยเมื่อค่ามาก) */
+const MR_AURA_TABLE=[[1,58.8],[2,20],[3,10],[5,6],[10,5],[50,0.099],[999,0.1],[Infinity,0.001]];
+function mrRollAura(){
+  let r=Math.random()*100;
+  for(const [v,w] of MR_AURA_TABLE){if(r<w)return v;r-=w;}
+  return 1;
+}
+
+/* ---- เอฟเฟกต์ลอย ---- */
+(function(){const st=document.createElement('style');st.textContent='@keyframes mrUp{0%{transform:translate(-50%,0);opacity:0}15%{opacity:1}100%{transform:translate(-50%,-38px);opacity:0}}.mrFloat{position:fixed;pointer-events:none;z-index:9991;font-weight:800;font-size:15px;color:#ffd54a;text-shadow:0 0 6px #000,0 0 10px #ffb300;animation:mrUp 1s ease forwards;white-space:nowrap;}.mrShadow{outline:2px dashed #9e9e9e;outline-offset:-3px;}';document.head.appendChild(st);})();
+function mrFloatText(x,y,txt){
+  if(typeof boardEl==='undefined'||!boardEl)return;
+  const el=boardEl.children[y*COLS+x];if(!el)return;
+  const r=el.getBoundingClientRect();
+  const d=document.createElement('div');d.className='mrFloat';d.textContent=txt;
+  d.style.left=(r.left+r.width/2)+'px';d.style.top=r.top+'px';
+  document.body.appendChild(d);setTimeout(()=>d.remove(),1000);
+}
+
+/* ---- AURA: รับ / บัฟ ---- */
+function mrBuffSelf(u,n){
+  const k=Math.min(n,99);
+  u.maxHp+=k;u.hp=Math.min(u.maxHp,u.hp+k);u.move+=k;if(u.baseMove!=null)u.baseMove+=k;u.extraDmg=(u.extraDmg||0)+k;
+}
+function mrGainAura(u,n,x,y){
+  u.mrAura=(u.mrAura||0)+n;
+  mrBuffSelf(u,n);
+  mrFloatText(x,y,'Aura +'+n);
+  log('✨ Mr.AURA ได้ AURA +'+n+' (รวม '+u.mrAura+')');
+}
+function mrGiveAura(p,t,n){
+  const got=t.mrGiven||0;
+  const can=Math.max(0,Math.min(n,10-got));
+  if(!can)return log('เพื่อนรับ AURA ได้สูงสุด 10 แล้ว');
+  p.mrAura-=can;
+  for(let i=0;i<can;i++){
+    t.maxHp+=1;t.hp=Math.min(t.maxHp,t.hp+1);
+    if((got+i+1)%2===0)t.extraDmg=(t.extraDmg||0)+1;
+  }
+  t.mrGiven=got+can;
+  mrFloatText(t.x,t.y,'AURA +'+can);
+  log('🎁 Mr.AURA แบ่ง AURA '+can+' ให้ '+(t.name||'เพื่อน')+' (เพื่อนได้ AURA รวม '+t.mrGiven+'/10)');
+}
+
+/* ---- หลบหลีก (ถูกโจมตี) ---- */
+const mrDamageBase=dealDamage;
+function mrFree(a,b,t){return ymOpen(a,b)&&!unitAt(a,b,-1)&&!enemyAt(a,b)&&!(a===t.x&&b===t.y);}
+/* โปรเจกไทล์ (ระยะ >1): หลบซ้าย/ขวาก่อน ถ้าไม่ได้ วาร์ปไปจุดใกล้ที่สุดที่ไม่อยู่บนเส้นยิง
+   ไม่ใช่โปรเจกไทล์ (ระยะ 1): หลบไปช่องว่างรอบตัวผู้โจมตี */
+function mrDodgeMove(t,att){
+  if(!att)return;
+  const ox=t.x,oy=t.y,d=dist(att.x,att.y,ox,oy);
+  if(d>1){
+    const dx=Math.sign(ox-att.x),dy=Math.sign(oy-att.y);
+    const sides=[[-dy,dx],[dy,-dx]].sort(()=>Math.random()-0.5);
+    for(const [sx,sy] of sides){const a=ox+sx,b=oy+sy;if(mrFree(a,b,t)){t.x=a;t.y=b;return;}}
+    const ddx=ox-att.x,ddy=oy-att.y;
+    const onRay=(a,b)=>((a-att.x)*ddy-(b-att.y)*ddx===0)&&((a-att.x)*ddx+(b-att.y)*ddy>0);
+    let best=null,bd=99;
+    for(let a=0;a<COLS;a++)for(let b=0;b<ROWS;b++){
+      if(!mrFree(a,b,t)||onRay(a,b))continue;
+      const dd=dist(a,b,ox,oy);if(dd<bd){bd=dd;best=[a,b];}
+    }
+    if(best){t.x=best[0];t.y=best[1];}
+  }else{
+    for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){
+      if(!dx&&!dy)continue;
+      const a=att.x+dx,b=att.y+dy;
+      if(mrFree(a,b,t)){t.x=a;t.y=b;return;}
+    }
+  }
+}
+dealDamage=function(x,y,dmg,kind){
+  const t=unitAt(x,y,-1);
+  if(isMr(t)&&dmg>0){
+    if(state.mrFoeRec)state.mrFoeRec.hit=true;
+    const chance=t.mrUlt>0?0.9:0.4;
+    if(Math.random()<chance){
+      const att=(isFoe(state.currentIndex)&&state.units[state.currentIndex]&&state.units[state.currentIndex].hp>0)?state.units[state.currentIndex]:null;
+      mrDodgeMove(t,att);
+      const v=mrRollAura();
+      mrGainAura(t,v,t.x,t.y);
+      log('💨 Mr.AURA หลบหลีกได้!');
+      return;
+    }
+  }
+  return mrDamageBase(x,y,dmg,kind);
+};
+
+/* ---- สกิล1: วาร์ปรัวหมัด ---- */
+function mrS1(p){
+  if(p.cd1>0)return;
+  selMode='mr_s1';log('เลือกศัตรูในระยะ 7 ช่อง');render();refresh();
+}
+function mrS1Act(p,x,y){
+  const t=ymTarget(x,y);
+  if(!t||dist(p.x,p.y,x,y)>7){return;}
+  const ox=p.x,oy=p.y;
+  let spot=null;
+  for(let dx=-1;dx<=1&&!spot;dx++)for(let dy=-1;dy<=1&&!spot;dy++){
+    if(!dx&&!dy)continue;const a=x+dx,b=y+dy;
+    if(ymOpen(a,b)&&!unitAt(a,b,-1)&&!enemyAt(a,b)&&!(a===ox&&b===oy))spot=[a,b];
+  }
+  if(!spot){log('ไม่มีช่องว่างข้างศัตรูให้วาร์ปไป');return;}
+  p.x=spot[0];p.y=spot[1];
+  for(let i=0;i<8;i++)ryHit(p,t,1);
+  if(!unitAt(ox,oy,-1)&&!enemyAt(ox,oy)){p.x=ox;p.y=oy;}
+  p.cd1=4;
+  log('👊 Mr.AURA รัวหมัด 8 ครั้ง แล้วกลับที่เดิม');
+  ymDone();
+}
+
+/* ---- สกิล2: พุ่ง / กลับร่างเงา ---- */
+function mrS2(p){
+  if(p.mrShadow){
+    const s=p.mrShadow;
+    if(!unitAt(s.x,s.y,-1)){p.x=s.x;p.y=s.y;}
+    p.mrShadow=null;p.cd2=5;
+    log('🌑 Mr.AURA กลับไปที่ร่างเงา เริ่มคูลดาวน์สกิล');
+    ymDone();return;
+  }
+  if(p.cd2>0)return;
+  selMode='mr_s2';log('คลิกทิศพุ่ง (เส้นตรง 7 ช่อง ทะลุศัตรูได้)');render();refresh();
+}
+function mrS2Act(p,x,y){
+  const l=ryLine(p,x,y,7);if(!l)return;
+  p.mrShadow={x:p.x,y:p.y,turns:2};
+  let lx=p.x,ly=p.y;
+  for(const [a,b] of l.cells){
+    if(!ymOpen(a,b))break;
+    const t=ymTarget(a,b);if(t)ryHit(p,t,2);
+    if(!unitAt(a,b,-1)&&!enemyAt(a,b)){lx=a;ly=b;}
+  }
+  p.x=lx;p.y=ly;
+  p.cd2=0;
+  log('💨 Mr.AURA พุ่งทะลุ (ทิ้งร่างเงาไว้ 2 เทิร์น)');
+  ymDone();
+}
+
+/* ---- อัลติ: True Aura Farmer ---- */
+function mrUlt(p){
+  if(p.mrUlt>0)return log('True Aura Farmer กำลังทำงานอยู่');
+  if(p.cdUlt>0)return;
+  p.mrUlt=4;log('🔥 True Aura Farmer! หลบหลีก 90% อยู่ 4 เทิร์น (ยังไม่นับคูลดาวน์จนครบเวลา)');
+  ymDone();
+}
+
+/* ---- ระบบ AURA: แบ่งให้เพื่อน ---- */
+function mrGiveBtn(p){
+  selMode=selMode==='mr_give'?null:'mr_give';
+  if(selMode)log('คลิกเพื่อนที่จะแบ่ง AURA');
+  render();refresh();
+}
+function mrGiveAct(p,x,y){
+  const t=unitAt(x,y,-1);
+  if(!t||t===p||isFoe(state.units.indexOf(t))){render();refresh();return;}
+  const v=parseInt(prompt('แบ่ง AURA กี่หน่วย? (มี '+(p.mrAura||0)+')','1'),10);
+  if(!v||v<1){selMode=null;render();refresh();return;}
+  if(v>(p.mrAura||0)){log('AURA ไม่พอ');selMode=null;render();refresh();return;}
+  mrGiveAura(p,t,v);
+  selMode=null;render();refresh();
+}
+
+/* ---- ตัวเชื่อม: ปุ่ม / คลิก / แสดงผล / ticks ---- */
+['skill1','skill2','ult'].forEach((id,k)=>{
+  const fns=[mrS1,mrS2,mrUlt];
+  const b=document.getElementById(id),o=b.onclick;
+  b.onclick=function(e){const p=state.units[state.currentIndex];if(!isMr(p))return o.call(this,e);if(nyBusy||animating||state.winner!=null)return;if(!isMyTurn())return log('ยังไม่ถึงตาคุณ');if(locked(p))return;fns[k](p);};
+});
+const mrClickBase=handleClick;
+handleClick=function(x,y){
+  const p=state.units[state.currentIndex];
+  if(isMr(p)&&selMode&&(selMode==='mr_s1'||selMode==='mr_s2'||selMode==='mr_give')){
+    if(animating||state.winner!=null||!isMyTurn()||locked(p))return;
+    const m=selMode;selMode=null;
+    if(m==='mr_s1')return mrS1Act(p,x,y);
+    if(m==='mr_s2')return mrS2Act(p,x,y);
+    return mrGiveAct(p,x,y);
+  }
+  return mrClickBase(x,y);
+};
+const mrRenderBase=render;
+render=function(){
+  mrRenderBase.apply(this,arguments);
+  const p=state.units[state.currentIndex];
+  if(isMr(p)){
+    if(selMode==='mr_s1'||selMode==='mr_s2'||selMode==='mr_give'){
+      for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
+        let ok=false;
+        if(selMode==='mr_s1')ok=!!ymTarget(x,y)&&dist(p.x,p.y,x,y)<=7;
+        else if(selMode==='mr_s2')ok=!!ryLine(p,x,y,7);
+        else ok=!!unitAt(x,y,-1)&&unitAt(x,y,-1)!==p&&!isFoe(state.units.indexOf(unitAt(x,y,-1)));
+        if(ok&&typeof boardEl!=='undefined'&&boardEl){const el=boardEl.children[y*COLS+x];if(el)el.classList.add('zone');}
+      }
+    }
+    if(p.mrShadow&&typeof boardEl!=='undefined'&&boardEl){const el=boardEl.children[p.mrShadow.y*COLS+p.mrShadow.x];if(el)el.classList.add('mrShadow');}
+    let btn=document.getElementById('mrGiveBtn');
+    if(!btn){btn=document.createElement('button');btn.id='mrGiveBtn';btn.textContent='🎁 แบ่ง AURA';btn.style.cssText='position:fixed;right:12px;bottom:12px;z-index:9000;padding:8px 12px;border-radius:10px;border:2px solid #ffd54a;background:#1b1b24;color:#ffd54a;font-weight:700;';btn.onclick=()=>{const q=state.units[state.currentIndex];if(isMr(q)&&isMyTurn())mrGiveBtn(q);};document.body.appendChild(btn);}
+    btn.textContent='🎁 แบ่ง AURA ('+(p.mrAura||0)+')';btn.style.display='';
+  }else{
+    const btn=document.getElementById('mrGiveBtn');if(btn)btn.style.display='none';
+  }
+};
+const mrFoeBase=startTurn;
+startTurn=function(np,idx){
+  const pf=state.mrFoeRec;
+  if(pf){
+    state.mrFoeRec=null;
+    const mr=state.units.find(u=>isMr(u));
+    if(mr&&mr.mrUlt>0&&!pf.hit&&(mr.mrAura||0)>0&&pf.u&&pf.u.hp>0){
+      const amt=mr.mrAura;
+      log('🔥 True Aura Farmer: '+(pf.u.name||'ศัตรู')+' ไม่โจมตี Mr.AURA → โดนดาเมจ '+amt+' (1 AURA = 1 ดาเมจ)');
+      dealDamage(pf.u.x,pf.u.y,amt,'physical');
+      mrFloatText(pf.u.x,pf.u.y,'-'+amt);
+    }
+  }
+  if(isFoe(idx)&&np&&np.hp>0)state.mrFoeRec={u:np,hit:false};
+  return mrFoeBase(np,idx);
+};
+const mrStartTurn=startTurn;
+startTurn=function(np,idx){
+  const r=mrStartTurn(np,idx);
+  if(r!==false&&isMr(np)){
+    if(np.mrShadow){np.mrShadow.turns--;if(np.mrShadow.turns<=0)np.mrShadow=null;}
+    if(np.mrUlt>0){np.mrUlt--;if(np.mrUlt<=0){np.mrUlt=0;np.cdUlt=7;log('⏳ True Aura Farmer จบ เริ่มนับคูลดาวน์ 7 เทิร์น');}}
+  }
+  return r;
+};
+const mrNewUnit=newUnit;
+newUnit=function(i,c){const u=mrNewUnit(i,c);if(u&&u.charId==='mraura')Object.assign(u,{mrAura:0,mrUlt:0,mrShadow:null});return u;};
+
 </script>
 <style>
 #introOv{position:fixed;inset:0;z-index:10000;overflow:hidden;background:radial-gradient(circle at center,#d9e2ec,#8796a8);transition:opacity .4s;font-family:system-ui,sans-serif;}
