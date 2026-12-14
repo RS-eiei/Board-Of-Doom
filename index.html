@@ -10081,7 +10081,7 @@ CHARACTERS.push({id:'grim',name:'Grim Reaper',hp:45,atk:5,move:3,atkRange:5,shie
   s1:'Critical Aim (CD2): การยิงในเทิร์นถัดไปมีอัตราคริติคอล 40% (ถ้าใช้สกิล 1 แล้วยังไม่ได้ยิง จะใช้อัลติไม่ได้)',
   s2:'Reaper Shot (CD5): ยิงศัตรูในระยะโจมตีปกติ สร้างดาเมจ 1.5 เท่าของการโจมตีปกติ (ถ้าคริ ให้คำนวณดาเมจคริก่อน แล้วค่อยคูณ 1.5 ปัดขึ้น) และผลักศัตรูไปชิดขอบแมพ พร้อมผลักศัตรูทุกตัวที่ซ้อนอยู่ด้านหลัง',
   sUlt:'โป้ง! Pong tai!! (CD8): การโจมตีปกติคริ 100% และดาเมจคริ x2 | ใช้แล้วรีเซ็ตการโจมตีปกติ ถ้ายังไม่ได้โจมตีปกติ จะเป็นการเพิ่มพลังให้การโจมตีปกติครั้งถัดไป',
-  passive:'อัตราคริติคอลเริ่มต้น 20% | ดาเมจคริติคอลคูณ 1.5 เท่า (ทศนิยมปัดขึ้น)',
+  passive:'อัตราคริติคอลเริ่มต้น 20% | ดาเมจคริติคอลคูณ 2.5 เท่า (ทศนิยมปัดขึ้น)',
   passiveId:'grim',b1:'สกิล1 Critical Aim',b2:'สกิล2 Reaper Shot',bu:'Ultimate: โป้ง! Pong tai!!',img:GR_IMG,thumb:GR_THUMB});
 RANGES.grim={s1:'ตัวเอง',s2:'ระยะโจมตีปกติ',u:'ตัวเอง'};
 if(typeof ATKFX!=='undefined')ATKFX.grim=['🔫','💥'];
@@ -10117,9 +10117,9 @@ function grShot(p,x,y,skill2){
   const rate=ultOn?1:(p.gS1Active?0.4:0.2);
   const crit=Math.random()<rate;
   const base=p.atk+(p.extraDmg||0);
-  let d=crit?(ultOn?base*2:Math.ceil(base*1.5)):base;
+  let d=crit?(ultOn?base*2:Math.ceil(base*2.5)):base;
   if(skill2)d=Math.ceil(d*1.5);
-  log(crit?('💥 คริติคอล! '+(ultOn?'(x2)':'(x1.5)')):(skill2?'🔫 Reaper Shot':'🔫 ยิงปกติ'));
+  log(crit?('💥 คริติคอล! '+(ultOn?'(x2)':'(x2.5)')):(skill2?'🔫 Reaper Shot':'🔫 ยิงปกติ'));
   dealDamage(x,y,d,'physical');
   const alive=ymTarget(x,y)===t;
   if(skill2&&alive)grPush(p,x,y);
