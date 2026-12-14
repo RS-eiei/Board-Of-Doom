@@ -689,7 +689,7 @@ function handleUsopClick(p,x,y){
 const RANGES={
   luffy:{s1:'4 ช่อง',s2:'2 ช่อง (AOE 3×3)',u:'ตัวเอง'},
   pawn:{a:'เฉียงหน้าซ้าย/ขวา 1 ช่อง',s1:'4 ช่อง (5 ทิศ)',s2:'-',u:'-'},
-  nami:{s1:'6 ช่อง (2×2)',s2:'รอบตัว 3 ช่อง',u:'ทั้งแมพ'},
+  nami:{s1:'6 ช่อง (2×2)',s2:'รอบตัว 3×3',u:'ทั้งแมพ'},
   gregor:{s1:'2 ช่อง',s2:'3 ช่อง (แนวตรง/ทแยง)',u:'3 ช่อง'},
   usop:{s1:'ตามระยะโจมตี',s2:'พุ่ง 3 ช่อง',u:'ตามระยะโจมตี'},
   mahoraga:{s1:'เส้นตรง 3 ช่อง',s2:'พุ่ง 3 ช่อง / ขว้าง 3 ช่อง',u:'รอบตัว 3 ช่อง'},
@@ -2936,11 +2936,11 @@ function castGojoPullPush_(p){
   checkWinner();pushState();render();refresh();
 }
 function castSnow(p){
-  snowAnim(p.x,p.y,3);
+  snowAnim(p.x,p.y,1);
   let n=0;
   for(let i=0;i<MAXP;i++){
     const u=state.units[i];
-    if(u&&isFoe(i)&&dist(p.x,p.y,u.x,u.y)<=3){applySlow(u,2,2);applyBurn(u);n++;}
+    if(u&&isFoe(i)&&dist(p.x,p.y,u.x,u.y)<=1){applySlow(u,2,2);applyBurn(u);n++;}
   }
   p.speedBuff={turns:2,amt:2};p.moveLeft+=2;p.cd2=3;selMode=null;
   log('❄️ เมฆหิมะ! ศัตรู '+n+' คนเดินช้าลง 2 หน่วย 2เทิร์น (ติดไฟช็อต) / นามิเร็วขึ้น +2');
@@ -5126,7 +5126,7 @@ handleGojoClick=function(p,x,y){
     selMode=null;anLock(true);
     p.gojoHP=false;
     const D=state.domain;if(D)D.extra=(D.extra||0)+2;else p.cdUlt+=2;
-    log('🟣 มุราซากิ! 🟣 3x3 พุ่งไปทีละช่อง (คูลดาวน์เพิ่ม +2)');
+    log('🟣 มุราซากิ! ลูกใหญ่พุ่งไปทีละช่อง (ดาเมจ 3x3, คูลดาวน์เพิ่ม +2)');
     const hit=new Set();let icons=[],k=0,total=0;
     const step=()=>{
       icons.forEach(e=>e.remove());icons=[];k++;
@@ -5137,13 +5137,14 @@ handleGojoClick=function(p,x,y){
       for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){
         const qx=cx+a,qy=cy+b;if(!inBounds(qx,qy))continue;
         if(qx===ox&&qy===oy)continue;
-        icons.push(cellIcon(qx,qy,'🟣','snow'));
+        
         const key2=qx+','+qy;
         if(!hit.has(key2)&&(uIdxAt(qx,qy)>=0||enemyAt(qx,qy))){
           const u=foeAt(qx,qy)||enemyAt(qx,qy);
           if(u&&!hit.has(u)){hit.add(u);hit.add(key2);total++;dealDamage(qx,qy,20,'physical');}
         }
       }
+      icons.push(anBigBall(cx,cy));
       render();
       anWait(170,step);
     };
@@ -5226,7 +5227,7 @@ anEndBtn.onclick=function(e){
   if(D.fresh)D.fresh=false;else D.turns--;
   p.cdUlt=5+(D.extra||0);
   if(D.turns<=0&&D.active){
-    D.active=false;anLock(true);log('⬛ อาณาเขตกำลังหดลง...');
+    D.active=false;anLock(true);log('⬛ อาณาเขตกำลังหดลง...');domFadeStart(D);
     const shrink=()=>{D.shown--;render();if(D.shown>0)return anWait(220,shrink);
       state.domain=null;state.units.forEach(u=>{if(u){delete u.domIn;delete u.domLast;}});
       p.cdUlt=5+(D.extra||0);anLock(false);log('⬛ อาณาเขตหายไปแล้ว เริ่มนับคูลดาวน์โดเมน '+p.cdUlt+' เทิร์น');
@@ -5273,7 +5274,7 @@ CHARACTERS.push({id:'sans',name:'Sans',hp:45,atk:2,move:4,atkRange:3,shield:0,
   s1:'Bone Attack (CD2) เลือก 1 แบบ — 1.1 White Bone: กระดูกพุ่งเส้นตรง ระยะ 6 ทะลุทุกตัว ดมจ 3 | 1.2 Blue Bone: วางกระดูกสีน้ำเงิน 3x3 ระยะ 5 ค้าง 2 เทิร์น ศัตรูที่เดินเข้า/ผ่านช่องกระดูกในเทิร์นตัวเองโดน 3 ดมจ แต่ถ้าหยุดนิ่งไม่โดน',
   s2:'Gaster Blaster (CD3) เลือก 1 แบบ — 2.1 Single Blaster: ลำแสงเส้นตรง ระยะ 8 กว้าง 1 ช่อง ดมจ 5 | 2.2 Triple Blaster: เรียก Blaster 3 ตัวรอบเป้าหมาย (ระยะ 6) ยิงลำแสงกว้าง 3 ช่อง ตัวละ 3 ดมจ (รวมสูงสุด 9 ต่อเป้า)',
   sUlt:'Gravity Slam (CD6): เลือกศัตรู 1 คนในระยะ 7 ดึงมาติดตัว 1 ช่อง แล้วเหวี่ยงไปชนกำแพงที่ใกล้ที่สุด ดมจ 5 + 1 ต่อช่องที่เหวี่ยง (สูงสุด 6 ช่อง รวม 11) และสตัน 1 เทิร์น',
-  passive:'Lazy Dodge: หลบการโจมตีของศัตรู 1 ครั้งต่อ 1 เทิร์น (ดาเมจ 0) แล้ววาร์ปหนีไปช่องว่างที่ไกลจากศัตรูที่สุดในระยะ 4 ช่อง ไม่มี CD ใช้ได้ตลอด รวมตอน Bad Time',
+  passive:'Lazy Dodge: หลบการโจมตีของศัตรู 1 ครั้งต่อ 1 เทิร์น (ดาเมจ 0) แล้ววาร์ปหนีไปช่องว่างที่ไกลจากศัตรูที่สุดในระยะ 2 ช่อง ไม่มี CD ใช้ได้ตลอด รวมตอน Bad Time',
   passive2:'Bad Time (HP ≤15): ดาเมจสกิล +1 สกิลทุกอัน CD ลดลง 1 (ต่ำสุด 1) แต่ไม่มีโล่',
   passiveId:'sans',b1:'สกิล1 Bone Attack',b2:'สกิล2 Gaster Blaster',bu:'Ultimate: Gravity Slam',img:SN_IMG,thumb:SN_THUMB});
 RANGES.sans={s1:'เส้น 6 / วง 5',s2:'เส้น 8 / วง 6',u:'7 ช่อง'};
@@ -5293,7 +5294,7 @@ dealDamage=function(x,y,dmg,kind){
     if(t.snTurn!==state.turn&&ymFoes(ti,ai)){
       t.snTurn=state.turn;
       const c=[];
-      for(let cx=0;cx<COLS;cx++)for(let cy=0;cy<ROWS;cy++)if(dist(t.x,t.y,cx,cy)<=4&&ymFree(cx,cy,ti))c.push([cx,cy]);
+      for(let cx=0;cx<COLS;cx++)for(let cy=0;cy<ROWS;cy++)if(dist(t.x,t.y,cx,cy)<=2&&ymFree(cx,cy,ti))c.push([cx,cy]);
       c.sort((u,v)=>dist(v[0],v[1],a.x,a.y)-dist(u[0],u[1],a.x,a.y)||dist(u[0],u[1],t.x,t.y)-dist(v[0],v[1],t.x,t.y));
       if(c[0]){t.x=c[0][0];t.y=c[0][1];}
       log('💀 Lazy Dodge! Sans หลบแล้ววาร์ปหนีห่างจากศัตรู');return true;
@@ -9186,17 +9187,17 @@ const PV_IMG='data:image/webp;base64,UklGRqp9AABXRUJQVlA4IJ59AAAwpgKdASqoAsABPlE
 CHARACTERS.push({id:'prophet',name:'ศาสดา',hp:25,atk:0,move:3,atkRange:2,shield:2,flame:0,
   s1:'คุ้มภัย (CD2): ไม่ได้รับดาเมจทุกชนิดเป็นเวลา 3 เทิร์น ครบเวลาแล้วจึงเริ่มนับคูลดาวน์',
   s2:'ไม่มี',sUlt:'ไม่มี',
-  passive:'มีโอกาส 50% กันดาเมจ และสะท้อน 50% ของดาเมจนั้นกลับไปที่ผู้โจมตี',
+  passive:'มีโอกาส 50% กันดาเมจ และสะท้อน 75% ของดาเมจนั้นกลับไปที่ผู้โจมตี (ทศนิยมปัดขึ้น)',
   passiveId:'prophet',b1:'สกิล1 คุ้มภัย',b2:'ไม่มีสกิล2',bu:'ไม่มี Ultimate',img:PV_IMG,thumb:PV_THUMB});
 RANGES.prophet={s1:'ใส่ตัวเอง',s2:'-',u:'-'};
 if(typeof SKTHEME!=='undefined')SKTHEME.prophet=['#f4c542','🕊️','✨'];
 const isPv=u=>!!u&&u.charId==='prophet';
-const PV_REFLECT=0.5;
+const PV_REFLECT=0.75;
 const pvGuarded=new WeakSet(),pvRolled=new WeakSet();
 function pvReflect(u,d){
   const me=state.units.indexOf(u),ai=state.currentIndex,a=state.units[ai];
   if(me<0||!a||ai===me||!ymFoes(me,ai)||Math.random()>=0.5)return false;
-  const back=Math.max(1,Math.round(d*PV_REFLECT));
+  const back=Math.max(1,Math.ceil(d*PV_REFLECT));
   log('🕊️ ศาสดาสะท้อนดาเมจ '+back+' กลับไปหา '+nameOf(ai));
   /* รอให้การโจมตีจบก่อน แล้วค่อยลงดาเมจที่ผู้โจมตี */
   setTimeout(()=>{if(state.units[ai]!==a)return;ymHurt(ai,back);checkWinner();pushState();render();refresh();},0);
@@ -9473,11 +9474,11 @@ renderCharScreen=function(){
 /* ===== หน้าเลือกตัวละคร: ช่องค้นหา + กรองหมวดหมู่ (อยู่เหนือปุ่มเปลี่ยนหน้า) ===== */
 const CS_CAT={
   ranged:['gilgamesh','gokudera','usop','hunt','grim'],
-  fighter:['luffy','santa','bakugo','chara','hakari','kirito','shinra','rin','phainon','ryohei','yamamoto','wemmbu','gregor','mahoraga','regent','asta','mraura'],
+  fighter:['luffy','santa','bakugo','chara','hakari','kirito','shinra','rin','phainon','ryohei','yamamoto','wemmbu','gregor','mahoraga','regent','asta'],
   assassin:['tsuna','naoya','zenitsu','kid','yato','darkking','kabuto'],
   tank:['lambo','crate9x','shieldy'],
   mage:['supremeba','thunder','enkidu','sans','mozart','gojo','nami','kruba'],
-  special:['prophet','pawn','rimuru']
+  special:['prophet','pawn','rimuru','mraura']
 };
 const CS_LABEL={all:'ทุกหมวด',ranged:'สายโจมตีระยะไกล',fighter:'สายไฟเตอร์',assassin:'สายแอสซาชิน',tank:'สายแท้งค์',mage:'สายเวทย์',special:'สายพิเศษ'};
 let csQuery='',csCat='all';
@@ -9527,7 +9528,7 @@ RANGES.mraura={s1:'7 ช่อง',s2:'เส้นตรง 7 ช่อง',u:'
 const isMr=u=>!!u&&u.charId==='mraura';
 
 /* ตารางสุ่ม AURA (ออกน้อยเมื่อค่ามาก) */
-const MR_AURA_TABLE=[[1,58.8],[2,20],[3,10],[5,6],[10,5],[50,0.099],[999,0.1],[Infinity,0.001]];
+const MR_AURA_TABLE=[[1,72.004],[2,26],[3,1.5],[5,0.4],[10,0.08],[50,0.01],[999,0.005],[Infinity,0.001]];
 function mrRollAura(){
   let r=Math.random()*100;
   for(const [v,w] of MR_AURA_TABLE){if(r<w)return v;r-=w;}
@@ -10208,4 +10209,121 @@ const jrStunO=stunUnit;
 stunUnit=function(t,turns){const r=jrStunO(t,turns);if(r)jrCheckAll();return r;};
 const jrDrawO=drawCards;
 drawCards=function(n,unit){const got=jrDrawO(n,unit);if(unit){const hi=state.units.indexOf(unit);if(hi>=0)jrCheckHolder(hi);}return got;};
+</script>
+<script>/* ===== แก้ไข: อาณาเขตโกโจยังอยู่หลังโกโจตาย / เอฟเฟคออนไลน์ / ซ่อนการ์ดศัตรู ===== */
+
+/* ---- 1) อาณาเขตนับเทิร์นต่อจนหมดเวลาแม้เจ้าของตายแล้ว ---- */
+function gjShrink(D){
+  D.active=false;anLock(true);log('⬛ อาณาเขตกำลังหดลง...');domFadeStart(D);
+  const shrink=()=>{D.shown--;render();if(D.shown>0)return anWait(220,shrink);
+    state.domain=null;state.units.forEach(u=>{if(u){delete u.domIn;delete u.domLast;}});
+    anLock(false);log('⬛ อาณาเขตหายไปแล้ว');pushState();render();refresh();};
+  shrink();
+}
+const gjStartO=startTurn;
+startTurn=function(np,idx){
+  const r=gjStartO(np,idx);
+  const D=state.domain;
+  if(D&&D.active&&!state.units[D.owner]&&D.lastRound!==state.round){
+    D.lastRound=state.round;D.turns--;
+    if(D.turns<=0)gjShrink(D);
+  }
+  return r;
+};
+
+/* ---- 2) เอฟเฟคส่งให้เพื่อนออนไลน์เห็น ---- */
+let fxOut=[],fxSeen=new Set(),fxFirst=true,fxReplaying=false,fxSeq=0,fxDepth=0;
+function fxRec(k,a){
+  if(!online||mySlot<0||fxReplaying||state.currentIndex!==mySlot)return;
+  fxOut.push({id:mySlot+'-'+(++fxSeq)+'-'+Math.random().toString(36).slice(2,8),by:mySlot,k:k,a:a});
+}
+const fxO={fly:flyIcon,snow:snowAnim,mrf:mrFloatText,void:asVoidFx,cell:cellIcon};
+flyIcon=function(ic,fx,fy,tx,ty,ms,cb){
+  if(fxDepth===0)fxRec('fly',[ic,fx,fy,tx,ty,ms]);
+  return fxO.fly(ic,fx,fy,tx,ty,ms,fxReplaying?()=>{}:cb);
+};
+snowAnim=function(cx,cy,R){
+  if(fxDepth===0)fxRec('snow',[cx,cy,R]);
+  fxDepth++;try{return fxO.snow(cx,cy,R);}finally{fxDepth--;}
+};
+mrFloatText=function(x,y,txt){
+  if(fxDepth===0)fxRec('mrf',[x,y,txt]);
+  fxDepth++;try{return fxO.mrf(x,y,txt);}finally{fxDepth--;}
+};
+asVoidFx=function(p,r){
+  if(fxDepth===0)fxRec('void',[p.x,p.y,r]);
+  fxDepth++;try{return fxO.void(p,r);}finally{fxDepth--;}
+};
+cellIcon=function(x,y,ic,cls){
+  if(fxDepth===0)fxRec('cell',[x,y,ic,cls]);
+  fxDepth++;try{return fxO.cell(x,y,ic,cls);}finally{fxDepth--;}
+};
+function fxPlay(e){
+  fxReplaying=true;
+  try{
+    const a=e.a;
+    if(e.k==='fly')fxO.fly(a[0],a[1],a[2],a[3],a[4],a[5],()=>{});
+    else if(e.k==='snow')fxO.snow(a[0],a[1],a[2]);
+    else if(e.k==='mrf')fxO.mrf(a[0],a[1],a[2]);
+    else if(e.k==='void')fxO.void({x:a[0],y:a[1]},a[2]);
+    else if(e.k==='cell')fxO.cell(a[0],a[1],a[2],a[3]);
+    else if(e.k==='ball')anBigBall(a[0],a[1]);
+  }catch(err){}
+  finally{fxReplaying=false;}
+}
+const fxPushO=pushState;
+pushState=function(){
+  if(online&&fxOut.length)state.fxq=((state.fxq||[]).concat(fxOut.splice(0))).slice(-40);
+  return fxPushO.apply(this,arguments);
+};
+const fxSnapO=onRoomSnap;
+onRoomSnap=function(snap){
+  fxSnapO(snap);
+  try{
+    const evs=(state&&state.fxq)||[];
+    if(fxFirst){evs.forEach(e=>fxSeen.add(e.id));fxFirst=false;return;}
+    evs.forEach(e=>{if(fxSeen.has(e.id))return;fxSeen.add(e.id);if(e.by!==mySlot)fxPlay(e);});
+  }catch(err){}
+};
+
+/* ---- 3) ซ่อนการ์ดและคูลดาวน์สกิลของศัตรู (เพื่อนร่วมทีมเห็นได้) ---- */
+function hideFoeInfo(){
+  if(!online||mySlot<0||!state||state.currentIndex===mySlot)return;
+  const t=state.units[state.currentIndex];
+  if(!t||!ymFoes(mySlot,state.currentIndex))return;
+  ['cd1','cd2','cdult'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent='(ซ่อน)';});
+  const cb=document.getElementById('cards');
+  if(cb)cb.innerHTML='<div style="font-size:12px;color:var(--muted)">การ์ดและคูลดาวน์ของศัตรูถูกซ่อน</div>';
+}
+const hideRenderO=render;
+render=function(){hideRenderO.apply(this,arguments);hideFoeInfo();};
+const hideRefreshO=refresh;
+refresh=function(){hideRefreshO.apply(this,arguments);hideFoeInfo();};
+</script>
+<script>
+/* ---- ลูกใหญ่มุราซากิ (ลูกเดียว) ---- */
+function anBigBall(x,y){
+  if(fxDepth===0)fxRec('ball',[x,y]);
+  fxDepth++;
+  try{
+    const e=fxO.cell(x,y,'🟣','snow');
+    if(e){const f=parseFloat(e.style.fontSize)||18;e.style.fontSize=Math.round(f*2.6)+'px';}
+    return e;
+  }finally{fxDepth--;}
+}
+/* ---- อาณาเขตหาย: ค่อยๆจางลงตามจำนวนรอบที่หด ---- */
+function domFadeStart(D){
+  if(typeof boardEl==='undefined'||!boardEl)return;
+  const x0=Math.max(0,D.x0),x1=Math.min(COLS-1,D.x1),y0=Math.max(0,D.y0),y1=Math.min(ROWS-1,D.y1);
+  const a=boardEl.children[y0*COLS+x0],b=boardEl.children[y1*COLS+x1];
+  if(!a||!b)return;
+  const ra=a.getBoundingClientRect(),rb=b.getBoundingClientRect();
+  const ms=Math.max(400,D.shown*220);
+  const d=document.createElement('div');
+  d.style.cssText='position:fixed;pointer-events:none;background:#000;z-index:9000;opacity:0.6;left:'+ra.left+'px;top:'+ra.top+'px;width:'+(rb.right-ra.left)+'px;height:'+(rb.bottom-ra.top)+'px;transition:opacity '+ms+'ms ease-out;';
+  document.body.appendChild(d);
+  void d.offsetWidth;
+  d.style.opacity='0';
+  setTimeout(()=>d.remove(),ms+150);
+}
 </script>
