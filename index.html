@@ -9467,6 +9467,49 @@ renderCharScreen=function(){
   dice.onclick=()=>{selectedCharId='random';renderCharScreen();};
 };
 </script>
+<script>
+/* ===== หน้าเลือกตัวละคร: ช่องค้นหา + กรองหมวดหมู่ (อยู่เหนือปุ่มเปลี่ยนหน้า) ===== */
+const CS_CAT={
+  ranged:['gilgamesh','gokudera','usop','hunt'],
+  fighter:['luffy','santa','bakugo','chara','hakari','kirito','shinra','rin','phainon','ryohei','yamamoto','wemmbu','gregor','mahoraga','regent','asta'],
+  assassin:['tsuna','naoya','zenitsu','kid','yato','darkking','kabuto'],
+  tank:['lambo','crate9x','shieldy'],
+  mage:['supremeba','thunder','enkidu','sans','mozart','gojo','nami','kruba'],
+  special:['prophet','pawn','rimuru']
+};
+const CS_LABEL={all:'ทุกหมวด',ranged:'สายโจมตีระยะไกล',fighter:'สายไฟเตอร์',assassin:'สายแอสซาชิน',tank:'สายแท้งค์',mage:'สายเวทย์',special:'สายพิเศษ'};
+let csQuery='',csCat='all';
+const csBase=renderCharScreen;
+renderCharScreen=function(){
+  csBase();
+  const list=document.getElementById('charList');
+  const pager=document.getElementById('charPager');
+  if(!list||!pager)return;
+  let bar=document.getElementById('charTools');
+  if(!bar){
+    bar=document.createElement('div');bar.id='charTools';
+    bar.style.cssText='display:flex;gap:8px;justify-content:center;align-items:center;margin:8px 0;flex-wrap:wrap;';
+    const inp=document.createElement('input');inp.id='charSearch';inp.type='search';inp.placeholder='🔍 ค้นหาตัวละคร';
+    inp.style.cssText='padding:6px 10px;border-radius:8px;border:1px solid var(--line);min-width:160px;';
+    inp.oninput=()=>{csQuery=inp.value.trim().toLowerCase();renderCharScreen();};
+    const sel=document.createElement('select');sel.id='charCat';sel.style.cssText='padding:6px 8px;border-radius:8px;';
+    Object.keys(CS_LABEL).forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=CS_LABEL[k];sel.appendChild(o);});
+    sel.value=csCat;
+    sel.onchange=()=>{csCat=sel.value;renderCharScreen();};
+    bar.appendChild(inp);bar.appendChild(sel);
+    pager.before(bar);
+  }
+  const active=!!csQuery||csCat!=='all';
+  const matchQ=c=>!csQuery||c.name.toLowerCase().includes(csQuery)||c.id.includes(csQuery);
+  const matchC=c=>csCat==='all'||(CS_CAT[csCat]||[]).includes(c.id);
+  CHARACTERS.filter(c=>!c.hidden).forEach((c,k)=>{
+    const el=list.children[k];if(!el)return;
+    const show=active?(matchQ(c)&&matchC(c)):((PAGE2_IDS.includes(c.id)?2:1)===charPage);
+    el.style.display=show?'':'none';
+  });
+  pager.style.display=active?'none':'';
+};
+</script>
 <style>
 #introOv{position:fixed;inset:0;z-index:10000;overflow:hidden;background:radial-gradient(circle at center,#d9e2ec,#8796a8);transition:opacity .4s;font-family:system-ui,sans-serif;}
 #introOv.out{opacity:0;}
@@ -9594,8 +9637,8 @@ const AS_BLACK_IMG='data:image/webp;base64,UklGRsIyAABXRUJQVlA4ILYyAADQuQCdASoAA
 const AS_BLACK_THUMB='data:image/webp;base64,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';
 CHARACTERS.push({id:'asta',name:'Asta',hp:60,atk:6,move:5,atkRange:3,shield:0,
   s1:'เลือกดาบ (ไม่มีคูลดาวน์): ถือ 1 เล่ม หรือคู่ 1+3 / 2+3 | ตีปกติใช้ดาเมจและระยะของดาบที่ถือ',
-  s2:'ตามดาบที่ถือ (CD2): เล่ม1 ขี่ดาบ เดิน+3 (2 เทิร์น) | เล่ม2 คลื่นดาบ ดมจ 6 ระยะ 5 | เล่ม3 ล้างเวท/สถานะศัตรูรอบตัว 4x4 (ใช้ได้เฉพาะถือเล่ม 3 อย่างเดียว) | เล่ม4 ฟันประชิด 4 ครั้ง ครั้งละ 3 | เล่ม2+3 คลื่นดาบคู่ 2 ฮิต ฮิตละ 4 ระยะ 5',
-  sUlt:'Black Asta (CD5): เปลี่ยนสกิล2ทุกเล่ม — เล่ม1 Black Divider กวาดกรวยระยะ 6 | เล่ม2 ดาเมจ x2 (12) | เล่ม3 ล้างเวท 6x6 | เล่ม4 ฟันผ่าแนวตรงทั้งแมพ 15 ดมจ (ชาร์จ 1 เทิร์น) | เล่ม2+3 ดาเมจ x2',
+  s2:'ตามดาบที่ถือ (CD2): เล่ม1 (รวมคู่ 1+3) ขี่ดาบ เดิน+3 (2 เทิร์น) | เล่ม2 คลื่นดาบ ดมจ 6 ระยะ 5 | เล่ม3 สลายควัน/กระดูก Sans/ทิศลับ Naoya/การ์ดคำสาปในรอบตัว 4x4 (ถือเล่ม 3 อย่างเดียว) | เล่ม4 ฟันประชิด 4 ครั้ง ครั้งละ 3 | เล่ม2+3 คลื่นดาบคู่ 2 ฮิต ฮิตละ 4 ระยะ 5',
+  sUlt:'Black Asta (CD5): เปลี่ยนสกิล2ทุกเล่ม — เล่ม1 Black Divider กวาดกรวยระยะ 6 | เล่ม2 ดาเมจ x2 (12) | เล่ม3 สลาย 6x6 | เล่ม4 ฟันผ่าแนวตรงทั้งแมพ 15 ดมจ (ชาร์จ 1 เทิร์น) | เล่ม2+3 ดาเมจ x2',
   passive:'เวทมนตร์ขอชั้น: เมื่อตาย คืนชีพด้วยเลือด 50% (ครั้งเดียวในเกม)',
   passive2:'เปิดใช้เมื่อใช้ Demon Destroyer (ถือเล่ม 3): ล้างสถานะผิดปกติทั้งหมดอัตโนมัติ (ไฟ, สตัน, สโลว์)',
   passiveId:'asta',b1:'สกิล1 เลือกดาบ',b2:'สกิล2 ตามดาบ',bu:'Ultimate: Black Asta',img:AS_IMG,thumb:AS_THUMB});
@@ -9607,6 +9650,7 @@ const AS_SW={1:{dmg:6,r:3},2:{dmg:4,r:2},3:{dmg:4,r:2},4:{dmg:5,r:2}};
 const AS_OPTS=[[1],[2],[3],[4],[1,3],[2,3]];
 const AS_OPT_NAME=['เล่ม 1 Demon Slayer (ดมจ 6 / ระยะ 3)','เล่ม 2 Demon Dweller (ดมจ 4 / ระยะ 2)','เล่ม 3 Demon Destroyer (ดมจ 4 / ระยะ 2)','เล่ม 4 Demon Slasher (ดมจ 5 / ระยะ 2)','เล่ม 1 + เล่ม 3 (ดมจ 6 / ระยะ 3)','เล่ม 2 + เล่ม 3 (ดมจ 4 / ระยะ 2)'];
 const isAs=p=>!!p&&p.charId==='asta';
+const asSkillKey=p=>{const k=asKey(p);return k==='13'?'1':k;};
 const asKey=p=>(p.asHeld||[1]).slice().sort().join('');
 const asHas=(p,n)=>(p.asHeld||[]).includes(n);
 function asApply(p){const s=AS_SW[(p.asHeld||[1])[0]];p.atk=s.dmg;p.atkRange=s.r;}
@@ -9636,20 +9680,16 @@ function asOpenPicker(p){
 function asCleanse(t){ryClean(t);log('🌀 Asta ล้างสถานะผิดปกติด้วยเล่ม 3 (Demon Destroyer)');}
 function asSkill2(p){
   if(p.cd2>0)return;
-  const k=asKey(p),black=!!p.asBlack;
+  const k=asSkillKey(p),black=!!p.asBlack;
   if(k==='1'&&!black){p.speedBuff={amt:3,turns:2};p.moveLeft+=3;p.cd2=2;log('🌀 ขี่ดาบ: เดิมเร็วขึ้น +3 (2 เทิร์น)');ymDone();return;}
-  if(k==='3'){
-    const r=black?3:2;let n=0;
-    for(let dx=-r;dx<=r;dx++)for(let dy=-r;dy<=r;dy++){const t=ymTarget(p.x+dx,p.y+dy);if(t&&t!==p){ryClean(t);n++;}}
-    p.cd2=2;log('🌀 ล้างเวท '+(black?'6x6':'4x4')+' ศัตรู '+n+' ตัว');ymDone();return;
-  }
+  if(k==='3'){asDispelZone(p);p.cd2=2;ymDone();return;}
   selMode='as_s2';log('เลือกเป้าหมาย/ช่องที่ไฮไลต์');render();refresh();
 }
 function asValid(p,m,x,y){
   if(m!=='as_s2')return false;
   if(x===p.x&&y===p.y)return false;
   if(!ymOpen(x,y))return false;
-  const k=asKey(p),black=!!p.asBlack;
+  const k=asSkillKey(p),black=!!p.asBlack;
   if(k==='1')return black&&dist(p.x,p.y,x,y)<=6;
   if(k==='2'||k==='23')return !!ymLine(p,x,y,5);
   if(k==='4'){if(black)return !!ymLine(p,x,y,40);return dist(p.x,p.y,x,y)<=1&&!!ymTarget(x,y);}
@@ -9658,7 +9698,7 @@ function asValid(p,m,x,y){
 function asAct(p,x,y){
   const m=selMode;selMode=null;
   if(!asValid(p,m,x,y)||hiddenBlock(p,x,y)){render();refresh();return;}
-  const k=asKey(p),black=!!p.asBlack;
+  const k=asSkillKey(p),black=!!p.asBlack;
   if(k==='1'){
     const vx=x-p.x,vy=y-p.y,vl=Math.hypot(vx,vy),tg=[];
     for(let a=0;a<COLS;a++)for(let b=0;b<ROWS;b++){
@@ -9696,6 +9736,49 @@ startTurn=function(np,idx){
 };
 
 /* ---- อัลติ: Black Asta (อยู่ 5 เทิร์น) ---- */
+
+/* ---- เขตสลาย (เล่ม 3): ควันพลางตัว, กระดูกสีฟ้าของ Sans, ทิศลับของ Naoya, การ์ดคำสาป ---- */
+(function(){const st=document.createElement('style');st.textContent='@keyframes asVoid{0%{transform:scale(.4);opacity:0}35%{opacity:1}100%{transform:scale(1);opacity:0}}.asVoidFx{position:fixed;pointer-events:none;z-index:9990;background:rgba(0,0,0,.88);border:3px solid #ff2a2a;border-radius:10px;box-shadow:0 0 18px #ff2a2a,inset 0 0 18px #ff2a2a;animation:asVoid .7s ease forwards;}';document.head.appendChild(st);})();
+function asVoidFx(p,r){
+  if(typeof boardEl==='undefined'||!boardEl)return;
+  const x0=Math.max(0,p.x-r),y0=Math.max(0,p.y-r),x1=Math.min(COLS-1,p.x+r),y1=Math.min(ROWS-1,p.y+r);
+  const c1=boardEl.children[y0*COLS+x0],c2=boardEl.children[y1*COLS+x1];
+  if(!c1||!c2)return;
+  const a=c1.getBoundingClientRect(),b=c2.getBoundingClientRect();
+  const d=document.createElement('div');d.className='asVoidFx';
+  d.style.left=a.left+'px';d.style.top=a.top+'px';d.style.width=(b.right-a.left)+'px';d.style.height=(b.bottom-a.top)+'px';
+  document.body.appendChild(d);setTimeout(()=>d.remove(),800);
+}
+function asStripCurses(u){
+  let n=0;
+  while((u.curses||[]).length){
+    const c=u.curses.shift();n++;
+    if(c.type==='fatcat'){
+      u.move+=c.cut;if(u.baseMove!=null)u.baseMove+=c.cut;
+      const h=(u.hand||[]).findIndex(q=>q.applied&&q.type==='fatcat');if(h>=0)u.hand.splice(h,1);
+      returnToPool({name:c.name,type:'fatcat',curse:true,desc:'☠️ คำสาป: ผู้ที่สุ่มได้จะอ้วนทันที! เดินช้าลง 2 ช่องถาวร (ต่ำสุด 1)'});
+    }else if(c.type==='voodoo'){
+      u.maxHp+=c.cut;u.hp=Math.min(u.hp,u.maxHp);
+      const h=(u.hand||[]).findIndex(q=>q.applied&&q.type==='voodoo');if(h>=0)u.hand.splice(h,1);
+      returnToPool({name:'ตุ๊กตาวูดู',type:'voodoo',desc:'สาปศัตรู 1 หน่วย เลือดสูงสุด -10 ถาวร (ต่ำสุด 10) น้ำมนต์ล้างได้ ใช้แล้วกลับลงกล่อง'});
+    }
+  }
+  return n;
+}
+function asDispelZone(p){
+  const r=p.asBlack?3:2;
+  const inZ=(x,y)=>Math.max(Math.abs(x-p.x),Math.abs(y-p.y))<=r;
+  let smk=0,bone=0,mark=0,curse=0;
+  state.smokes=(state.smokes||[]).filter(s=>{if(inZ(s.x,s.y)){smk++;return false;}return true;});
+  state.snBones=(state.snBones||[]).filter(b=>{if(inZ(b.x,b.y)){bone++;return false;}return true;});
+  state.units.forEach(u=>{
+    if(!u||!inZ(u.x,u.y))return;
+    if(u.nyMark){u.nyMark=null;mark++;}
+    curse+=asStripCurses(u);
+  });
+  asVoidFx(p,r);
+  log('🌀 เขตสลาย '+(p.asBlack?'6x6':'4x4')+': ควัน '+smk+' · กระดูก Sans '+bone+' · ทิศลับ Naoya '+mark+' · คำสาป '+curse+' (การ์ดกลับกล่อง)');
+}
 function asUlt(p){
   if(p.cdUlt>0)return;
   if(p.asBlack)return log('Asta อยู่ร่าง Black แล้ว');
