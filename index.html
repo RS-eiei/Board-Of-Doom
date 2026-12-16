@@ -3281,7 +3281,7 @@ document.getElementById('ult').onclick=()=>{
   log('เตรียมเปิดเกียร์สอง! จะเริ่มมีผลเทิร์นหน้า');
   pushState();render();refresh();
 };
-function nextActiveIndex(cur){for(let k=1;k<=MAXP;k++){const i=(cur+k)%MAXP;if(state.units[i])return{idx:i,wrapped:cur+k>=MAXP};}return{idx:cur,wrapped:false};}
+function nextActiveIndex(cur){for(let k=1;k<=MAXP;k++){const i=(cur+k)%MAXP;if(state.units[i]&&!state.units[i].jwShadow)return{idx:i,wrapped:cur+k>=MAXP};}return{idx:cur,wrapped:false};}
 document.getElementById('endturn').onclick=()=>{
   if(nyBusy)return;
   if(state.winner!=null)return log('เกมจบแล้ว');
@@ -12190,6 +12190,21 @@ ymFoes=function(i,j){
   }
   return shFoesBase(i,j);
 };
+/* เงากับเจ้าของ (และเงาด้วยกัน) ไม่ใช่ศัตรูกัน */
+const shIsFoeBase=isFoe;
+isFoe=function(i){
+  const a=state.units[i],b=state.units[state.currentIndex];
+  if(a&&b&&(a.jwShadow||b.jwShadow)&&(a.jwShadow?a.jwOwner:i)===(b.jwShadow?b.jwOwner:state.currentIndex))return false;
+  return shIsFoeBase(i);
+};
+/* ออนไลน์: เจ้าของต้องสั่งเงาของตัวเองได้ */
+const shMyTurnBase=isMyTurn;
+isMyTurn=function(){
+  const c=state.currentIndex,u=state.units[c];
+  if(!(u&&u.jwShadow))return shMyTurnBase();
+  state.currentIndex=u.jwOwner;
+  try{return shMyTurnBase();}finally{state.currentIndex=c;}
+};
 const shActiveBase=activeIndices;
 activeIndices=function(){return shActiveBase().filter(i=>!(state.units[i]&&state.units[i].jwShadow));};
 
@@ -12418,11 +12433,11 @@ function jwSummons(owner){
 function jwSwitchControl(){
   const cur=state.currentIndex,p=state.units[cur];
   if(!p)return;
-  if(p.jwShadow){state.currentIndex=p.jwOwner;}
+  if(p.jwShadow){state.currentIndex=p.jwOwner;state.jwCtl=null;}
   else{
     const list=jwSummons(cur);
     if(!list.length)return log('ยังไม่มีตัวอัญเชิญ');
-    state.currentIndex=list[0];
+    state.currentIndex=list[0];state.jwCtl=cur;
   }
   selMode=null;render();refresh();
 }
@@ -12440,6 +12455,7 @@ const jwEndBase=jwEndBtn.onclick;
 jwEndBtn.onclick=function(e){
   const p=state.units[state.currentIndex];
   if(p&&p.jwShadow&&state.units[p.jwOwner])state.currentIndex=p.jwOwner;
+  state.jwCtl=null;
   return jwEndBase.call(this,e);
 };
 
@@ -12459,6 +12475,8 @@ startTurn=function(np,idx){
 /* ---- หน้าจอเมื่อควบคุมตัวอัญเชิญ ---- */
 const jwRefreshBase2=refresh;
 refresh=function(){
+  /* เงาตายระหว่างถูกควบคุม ให้กลับไปที่เจ้าของ */
+  if(state.jwCtl!=null&&!state.units[state.currentIndex]){state.currentIndex=state.jwCtl;state.jwCtl=null;render();}
   jwRefreshBase2();
   const cur=state.currentIndex,p=state.units[cur];
   const sw=document.getElementById('jwSwitch');
@@ -13551,7 +13569,7 @@ const SOL_CAP=15;      /* ดาเมจต่อเทิร์นที่บ
 CHARACTERS.push({id:'solaris',name:'Solaris',hp:75,atk:4,move:3,atkRange:1,shield:2,
   s1:'Barrier Strike (CD3): สร้างบาเรียผลักศัตรูในแนวตรง/ทแยง ระยะ 5 ช่อง ดมจ 4 ผลักไป 3 ช่อง สตัน 1 เทิร์น | อัปเกรด: ระยะ 6 ช่อง ผลัก 4 ช่อง ดมจ 5',
   s2:'Barrier Dome (CD2): กางบาเรียล้อมรอบตัวที่ระยะ 2 ช่อง ผลักศัตรูในวงออกไปข้างนอก บาเรียอยู่ 2 เทิร์น เลือด 20 โจมตีทำลายได้ (โจมตีเจาะเกราะทำดมจ x2) | อัปเกรด: วงระยะ 4 ช่อง อยู่ 5 เทิร์น เลือด 30 สกิลเจาะเกราะไม่ได้ x2',
-  sUlt:'Barrier Kick (CD5): เคลือบขาด้วยบาเรียพุ่งเตะศัตรูในแนวตรงระยะ 2 ช่อง กระเด็น 4 ช่อง ดมจ 8 ถ้าไปชนบาเรียด้านหลังโดนอีก 2 ดมจ + สตัน 1 เทิร์น ได้โล่ถาวร +2 | อัปเกรด: ดึงศัตรูในแนวตรงระยะ 7 เข้ามา 3 ดมจ แล้วเตะ 10 ดมจ โล่ถาวร +3 CD 4',
+  sUlt:'Barrier Kick (CD5): เคลือบขาด้วยบาเรียพุ่งเตะศัตรูในแนวตรงระยะ 2 ช่อง กระเด็น 4 ช่อง ดมจ 8 ถ้าไปชนบาเรียด้านหลังโดนอีก 2 ดมจ + สตัน 1 เทิร์น ได้โล่ถาวร +2 ถ้ามีบาเรีย (สกิล2) ที่กางอยู่ จะถูกแปลงมาเคลือบขาเพิ่มอีกชั้น เพิ่มดมจ 3 (บาเรียอัปเกรดเพิ่มดมจ 5) | อัปเกรด: ดึงศัตรูในแนวตรงระยะ 7 เข้ามา 3 ดมจ แล้วเตะ 10 ดมจ โล่ถาวร +3 CD 4 (โบนัสดมจ จากการแปลงบาเรียเหมือนกัน)',
   passive:'บาเรียอัตโนมัติ: กันดาเมจที่เข้ามาโดยอัตโนมัติ ยกเว้นการโจมตีเจาะเกราะ หรือเมื่อดาเมจในเทิร์นนั้นรวมเกิน 15 (ส่วนที่เกินเข้า 50%)',
   passive2:'ไม่ได้รับผล Knockback (ถูกผลัก/กระเด็นไม่ได้)',
   passive3:'ยืนนิ่งเกิน 2 เทิร์น (ไม่ขยับตำแหน่งติดกัน 3 เทิร์น): บาเรียอัตโนมัติแข็งแกร่งขึ้น โจมตีเจาะเกราะก็ทะลุไม่ได้ และอัปเกรดทุกสกิล จนกว่าจะขยับ',
@@ -13639,7 +13657,13 @@ if(typeof bkPush==='function'){const solBkPush=bkPush;bkPush=function(t){if(isSo
 
 /* ---- สกิล ---- */
 const solAliveT=t=>!!t&&t.hp>0&&(state.units.includes(t)||(state.enemies||[]).includes(t));
+/* สกิล Solaris ข้ามบาเรียของตัวเองได้: ถอดช่องบาเรียออกจากกำแพงชั่วคราวระหว่างเช็คแนวสกิล */
 function solValid(p,m,x,y){
+  const me=ymIdx(p),own=[];
+  (state.barriers||[]).forEach(b=>{if(b.owner===me)b.cells.forEach(c=>{const k=c[0]+','+c[1];if(solTracked.has(k)){WALLSET.delete(k);own.push(k);}});});
+  try{return solValidLine(p,m,x,y);}finally{own.forEach(k=>WALLSET.add(k));}
+}
+function solValidLine(p,m,x,y){
   if(x===p.x&&y===p.y)return false;
   const t=ymTarget(x,y);if(!t)return false;
   const R=m==='sol_s1'?(solUp(p)?6:5):(solUp(p)?7:2);
@@ -13668,8 +13692,17 @@ function solAct(p,x,y){
       if(!isSol(t)&&(t.x!==ax||t.y!==ay)&&ymFree(ax,ay,state.units.indexOf(t))){t.x=ax;t.y=ay;log('🧲 บาเรียดึงศัตรูเข้ามาหาตัว');}
       ryHit(p,t,3);
     }
+    let solKickDmg=up?10:8;
+    const solOwnBar=(state.barriers||[]).find(b=>b.owner===state.currentIndex&&b.hp>0&&b.turns>0);
+    if(solOwnBar){
+      const solBonus=solOwnBar.up?5:3;
+      solKickDmg+=solBonus;
+      state.barriers=(state.barriers||[]).filter(b=>b!==solOwnBar);
+      solSync();
+      log('🔶 แปลงบาเรียที่กางไว้มาเคลือบขาอีกชั้น! เพิ่มดาเมจ '+solBonus+' หน่วย');
+    }
     if(solAliveT(t)){
-      ryHit(p,t,up?10:8);
+      ryHit(p,t,solKickDmg);
       if(solAliveT(t)){
         hkPush(t,l.dx,l.dy,4);
         if(!isSol(t)&&solBarrierAt(t.x+l.dx,t.y+l.dy)){
