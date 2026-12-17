@@ -15230,13 +15230,14 @@ const REZE_DEMON_BIG='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD//gCneyJ
 </script>
 
 <script>
-/* โหมดพิเศษ: Classic / Long game (เลือด x2) / Upgrade (เลือกการ์ดเริ่มเกม 1 ใบ) / No cooldown (ออฟไลน์และออนไลน์) */
+/* โหมดพิเศษ: Classic / Long game (เลือด x2) / Evolution (เลือกการ์ดเริ่มเกม 1 ใบ) / No cooldown (ออฟไลน์และออนไลน์) */
 (function(){
   let gRule='classic';
+  let lastOff=null;
   const RULES=[
     {id:'classic',name:'🎮 Classic',desc:'โหมดปกติ ไม่มีอะไรพิเศษ'},
     {id:'long',name:'⏳ Long game',desc:'เลือดของทุกตัวเพิ่มเป็น 2 เท่า'},
-    {id:'upgrade',name:'🎁 Upgrade',desc:'เริ่มเกมเลือกการ์ดจากกล่องสุ่ม 1 ใบ (เลือกการ์ดพิเศษได้)'},
+    {id:'upgrade',name:'🎁 Evolution',desc:'เริ่มเกมเลือกการ์ดจากกล่องสุ่ม 1 ใบ (เลือกการ์ดพิเศษได้)'},
     {id:'nocd',name:'⚡ No cooldown',desc:'ทุกสกิลไม่มีคูลดาวน์'}
   ];
   window.getRule=()=>gRule;
@@ -15281,7 +15282,7 @@ const REZE_DEMON_BIG='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD//gCneyJ
     o.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:14px;';
     const box=document.createElement('div');
     box.style.cssText='background:var(--sfpanel,#1c1c28);border-radius:12px;padding:14px;max-width:420px;width:100%;max-height:90vh;overflow-y:auto;box-sizing:border-box;color:var(--neon,#fff);';
-    box.innerHTML='<div style="text-align:center;font-weight:bold;margin-bottom:10px;">Upgrade: '+(label||'เลือกการ์ด 1 ใบจากกล่องได้เลย')+'</div>';
+    box.innerHTML='<div style="text-align:center;font-weight:bold;margin-bottom:10px;">Evolution: '+(label||'เลือกการ์ด 1 ใบจากกล่องได้เลย')+'</div>';
     opts.forEach(c=>{
       const b=document.createElement('button');
       b.style.cssText='display:block;width:100%;text-align:left;margin:6px 0;padding:10px;border:2px solid var(--line);border-radius:8px;background:transparent;color:inherit;cursor:pointer;';
@@ -15293,8 +15294,8 @@ const REZE_DEMON_BIG='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD//gCneyJ
         const card=JSON.parse(JSON.stringify(c));
         if(BUFF_TYPES.includes(card.type)||card.curse)autoCard(u,card);
         else u.hand.push(card);
-        log('🎁 Upgrade: ได้การ์ด "'+card.name+'"');
-        o.remove();render();refresh();res();
+        log('🎁 Evolution: ได้การ์ด "'+card.name+'"');
+        o.remove();render();refresh();res(card);
       };
       box.appendChild(b);
     });
@@ -15325,6 +15326,7 @@ const REZE_DEMON_BIG='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD//gCneyJ
   const goO=goBtn.onclick;
   goBtn.onclick=function(e){
     const wasOff=pendingStart&&pendingStart.type==='offline';
+    if(wasOff)lastOff={ps:JSON.parse(JSON.stringify(pendingStart)),n:numPlayersOffline,gmodeSel:gmodeSel,teamPick:teamPick.slice(),numTeamsSel:numTeamsSel,rule:gRule,map:selectedMapId};
     const r=goO.call(this,e);
     if(wasOff&&state&&state.numPlayers>0)applyRuleOffline();
     return r;
@@ -15336,6 +15338,72 @@ const REZE_DEMON_BIG='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD//gCneyJ
   goBtn.onclick=function(){drawRules();show('rulesScreen');};
   document.getElementById('btnRulesStart').onclick=function(e){startFn.call(this,e);};
   document.getElementById('backFromRules').onclick=()=>show('gmodeScreen');
+
+  /* หน้าสรุปเมื่อจบเกม: เล่นอีกครั้ง / เลือกตัวละครใหม่ / กลับเมนู */
+  const ep=document.createElement('div');ep.id='endPanel';
+  ep.style.cssText='display:none;position:fixed;inset:0;z-index:99998;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:14px;';
+  ep.innerHTML='<div style="background:var(--sfpanel,#1c1c28);border-radius:12px;padding:18px;max-width:340px;width:100%;text-align:center;color:var(--neon,#fff);box-sizing:border-box;">'+
+    '<div style="font-weight:bold;font-size:17px;margin-bottom:6px;">🏁 จบเกม</div>'+
+    '<div id="endWho" style="font-size:13px;margin-bottom:12px;"></div>'+
+    '<button id="endAgain" style="display:block;width:100%;margin:6px 0;">🔁 เล่นอีกครั้ง</button>'+
+    '<button id="endChar" style="display:block;width:100%;margin:6px 0;">🧍 เลือกตัวละครใหม่</button>'+
+    '<button id="endMenu" style="display:block;width:100%;margin:6px 0;">🏠 กลับเมนูหลัก</button>'+
+    '</div>';
+  document.body.appendChild(ep);
+  function hideEnd(){ep.style.display='none';}
+  async function onlineRematch(){
+    const old=state;
+    const ns=freshState(0);
+    ns.mapId=old.mapId;setMap(ns.mapId);
+    ns.gameMode=old.gameMode;ns.teams=(old.teams||[]).slice();ns.teamsSeen=(old.teamsSeen||[]).slice();
+    ns.rule=old.rule||'classic';
+    ns.playerSlots=JSON.parse(JSON.stringify(old.playerSlots||[]));
+    let n=0;const wait=[];
+    for(let i=0;i<MAXP;i++){
+      const u=old.units[i];
+      if(!u||!old.playerSlots[i])continue;
+      ns.units[i]=newUnit(i,u.charId);wait.push(i);
+      if(ns.rule==='long'){const m=ns.units[i].maxHp||ns.units[i].hp;ns.units[i].maxHp=m*2;ns.units[i].hp=m*2;}
+      n++;
+    }
+    ns.numPlayers=n;
+    ns.rematchId=String(Date.now())+Math.random();
+    if(ns.rule==='upgrade')ns.upgradeWait=wait;
+    state=ns;
+    try{await dbDoc.set(ownState(state));}
+    catch(e){alert('เริ่มเกมใหม่ไม่สำเร็จ: '+((e&&e.message)||e));return;}
+    render();refresh();
+  }
+  document.getElementById('endAgain').onclick=()=>{
+    if(online&&dbDoc){
+      hideEnd();
+      if(dbDoc.isHost)return onlineRematch();
+      return alert('รอเจ้าของห้องเริ่มเกมใหม่');
+    }
+    hideEnd();
+    if(!lastOff)return show('menuScreen');
+    const L=lastOff;
+    pendingStart=JSON.parse(JSON.stringify(L.ps));
+    numPlayersOffline=L.n;gmodeSel=L.gmodeSel;teamPick=L.teamPick.slice();numTeamsSel=L.numTeamsSel;
+    selectedMapId=L.map;gRule=L.rule;drawRules();
+    startFn.call(goBtn,{});
+  };
+  document.getElementById('endChar').onclick=()=>{hideEnd();show('offlineScreen');};
+  document.getElementById('endMenu').onclick=()=>{hideEnd();stopIntro();show('menuScreen');};
+  const rdEnd=render;
+  render=function(){
+    const r=rdEnd.apply(this,arguments);
+    const won=typeof state!=='undefined'&&state&&state.winner!=null&&!state.testMode;
+    if(won){
+      const ti=document.getElementById('turninfo');
+      document.getElementById('endWho').textContent=ti?ti.textContent:'';
+      document.getElementById('endAgain').style.display='block';
+      document.getElementById('endAgain').textContent=(online&&dbDoc&&!dbDoc.isHost)?'⏳ รอเจ้าของห้องเริ่มเกมใหม่':'🔁 เล่นอีกครั้ง';
+      document.getElementById('endChar').style.display=(online&&dbDoc)?'none':'block';
+      ep.style.display='flex';
+    }else ep.style.display='none';
+    return r;
+  };
   /* No cooldown: ใช้สกิลได้เทิร์นละครั้ง ปลดล็อกเมื่อถึงเทิร์นของเจ้าของ */
   const stNo=startTurn;
   startTurn=function(np){
@@ -15352,5 +15420,53 @@ const REZE_DEMON_BIG='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD//gCneyJ
     }
     return psN.apply(this,arguments);
   };
+})();
+</script>
+<script>
+/* เขตกล่องสุ่ม: สีเหลืองทุกสไตล์ */
+(function(){
+  const st=document.createElement('style');
+  st.textContent='#board .chest{background:rgba(255,214,64,.45)!important;}';
+  document.head.appendChild(st);
+})();
+</script>
+<script>
+/* โหมด Upgrade ออนไลน์: ผู้เล่นทุกคนเลือกการ์ดของตัวเองก่อนเริ่มเกม */
+(function(){
+  let showing=false,myDone=null;
+  function setActionsDisabled(v){
+    ['atk','skill1','skill2','ult','endturn','openbox'].forEach(id=>{const b=document.getElementById(id);if(b)b.disabled=v;});
+  }
+  setInterval(()=>{
+    if(!(online&&dbDoc&&state&&state.units&&state.rule==='upgrade'&&Array.isArray(state.upgradeWait)))return;
+    const wait=state.upgradeWait;
+    if(myDone&&myDone.stamp!==state.rematchId)myDone=null;
+    if(myDone&&wait.includes(myDone.slot)){
+      /* การเขียนทับจากผู้เล่นคนอื่นทำให้การเลือกของเราหาย ส่งซ้ำ */
+      const u=state.units[myDone.slot];
+      const card=myDone.card;
+      const buff=BUFF_TYPES.includes(card.type)||card.curse;
+      if(u&&!buff&&!u.hand.some(c=>c.name===card.name))u.hand.push(JSON.parse(JSON.stringify(card)));
+      state.upgradeWait=wait.filter(i=>i!==myDone.slot);
+      dbDoc.set(ownState(state)).catch(()=>{});
+    }
+    const still=state.upgradeWait;
+    if(still.length){
+      setActionsDisabled(true);
+      const st=document.getElementById('status');if(st)st.textContent='⏳ รอผู้เล่นเลือกการ์ด Evolution ('+still.length+' คนยังไม่เลือก)';
+    }else setActionsDisabled(false);
+    if(!showing&&still.includes(mySlot)&&!(myDone&&myDone.stamp===state.rematchId)){
+      showing=true;
+      const stamp=state.rematchId;
+      pickUpgradeFor(state.units[mySlot],'เลือกการ์ด 1 ใบเริ่มเกม').then(card=>{
+        showing=false;
+        myDone={slot:mySlot,card:card,stamp:stamp};
+        if(state.rematchId===stamp){
+          state.upgradeWait=(state.upgradeWait||[]).filter(i=>i!==mySlot);
+          dbDoc.set(ownState(state)).catch(()=>{});
+        }
+      });
+    }
+  },400);
 })();
 </script>
