@@ -15126,14 +15126,14 @@ const REZE_DEMON_BIG='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD//gCneyJ
 /* กระดานพอดีกับจอ: ความสูงคิดจากตำแหน่งเริ่มของเลย์เอาต์ และคอลัมน์กระดานไม่เว้นว่าง */
 (function(){
   const st=document.createElement('style');
-  st.textContent='#gameScreen .wrap{grid-template-columns:auto minmax(150px,1fr)!important;}#gameScreen #board{justify-self:start!important;}';
+  st.textContent='#gameScreen .wrap{grid-template-columns:auto minmax(280px,1fr)!important;}#gameScreen #board{justify-self:start!important;}';
   document.head.appendChild(st);
   let lastKey='';
   function fit3(){
     const wrap=document.querySelector('#gameScreen .wrap');
     if(!wrap||typeof COLS==='undefined'||typeof ROWS==='undefined')return;
     const W=wrap.clientWidth;if(!W)return;
-    const cellW=Math.floor((W-150-10)/COLS)-1;
+    const cellW=Math.floor((W-280-10)/COLS)-1;
     const top=wrap.getBoundingClientRect().top;
     const availH=Math.max(160,window.innerHeight-top-8);
     const cellH=Math.floor((availH-6)/ROWS)-1;
@@ -15153,5 +15153,75 @@ const REZE_DEMON_BIG='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD//gCneyJ
   window.addEventListener('resize',()=>setTimeout(fit3,50));
   window.addEventListener('orientationchange',()=>setTimeout(fit3,250));
   setTimeout(fit3,300);
+})();
+</script>
+
+<script>
+/* เมนูกว้างเป็นสัดส่วนของจอ (ไม่กว้างกว่ากระดาน) */
+(function(){
+  const st=document.createElement('style');
+  st.textContent='#gameScreen .wrap{grid-template-columns:minmax(0,1fr) minmax(110px,28%)!important;}#gameScreen #board{justify-self:start!important;}';
+  document.head.appendChild(st);
+  let lastKey='';
+  function fit4(){
+    const wrap=document.querySelector('#gameScreen .wrap');
+    if(!wrap||typeof COLS==='undefined'||typeof ROWS==='undefined')return;
+    const W=wrap.clientWidth;if(!W)return;
+    const menuW=Math.max(110,W*0.28);
+    const cellW=Math.floor((W-menuW-10)/COLS)-1;
+    const top=wrap.getBoundingClientRect().top;
+    const availH=Math.max(160,window.innerHeight-top-8);
+    const cellH=Math.floor((availH-6)/ROWS)-1;
+    const cell=Math.max(8,Math.min(48,cellW,cellH));
+    document.documentElement.style.setProperty('--cell',cell+'px');
+    const v=document.getElementById('zoomVal');if(v)v.textContent=cell;
+    const menu=wrap.querySelector(':scope>.panel');
+    if(menu){menu.style.maxHeight=availH+'px';menu.style.overflowY='auto';}
+    lastKey=COLS+'x'+ROWS;
+  }
+  const r0=render;
+  render=function(){
+    const r=r0.apply(this,arguments);
+    if(typeof COLS!=='undefined'&&(COLS+'x'+ROWS)!==lastKey)fit4();
+    return r;
+  };
+  window.addEventListener('resize',()=>setTimeout(fit4,50));
+  window.addEventListener('orientationchange',()=>setTimeout(fit4,250));
+  setTimeout(fit4,300);
+})();
+</script>
+
+<script>
+/* แมพขนาดช่อง 19px ให้เห็นทั้งแมพโดยไม่ต้องเลื่อน (เมนูกว้าง 36% เท่าเดิม) */
+(function(){
+  const st=document.createElement('style');
+  st.textContent='#gameScreen .wrap{grid-template-columns:minmax(0,1fr) minmax(120px,36%)!important;}#gameScreen #board{justify-self:start!important;}';
+  document.head.appendChild(st);
+  let lastKey='';
+  function fit5(){
+    const wrap=document.querySelector('#gameScreen .wrap');
+    if(!wrap||typeof COLS==='undefined'||typeof ROWS==='undefined')return;
+    const W=wrap.clientWidth;if(!W)return;
+    const menuW=Math.max(120,W*0.36);
+    const cellW=Math.floor((W-menuW-10)/COLS)-1;
+    const top=wrap.getBoundingClientRect().top;
+    const availH=Math.max(160,window.innerHeight-top-8);
+    const cellH=Math.floor((availH-6)/ROWS)-1;
+    const cell=Math.max(8,Math.min(19,cellW,cellH));
+    document.documentElement.style.setProperty('--cell',cell+'px');
+    const v=document.getElementById('zoomVal');if(v)v.textContent=cell;
+    const menu=wrap.querySelector(':scope>.panel');
+    if(menu){menu.style.maxHeight=availH+'px';menu.style.overflowY='auto';}
+    lastKey=COLS+'x'+ROWS;
+  }
+  const r0=render;
+  render=function(){
+    const r=r0.apply(this,arguments);
+    if(typeof COLS!=='undefined'&&(COLS+'x'+ROWS)!==lastKey)fit5();
+    return r;
+  };
+  window.addEventListener('resize',()=>setTimeout(fit5,50));
+  window.addEventListener('orientationchange',()=>setTimeout(fit5,250));
+  setTimeout(fit5,300);
 })();
 </script>
