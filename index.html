@@ -15029,3 +15029,129 @@ const REZE_DEMON_BIG='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD//gCneyJ
   };
 })();
 </script>
+
+<script>
+/* จัดหน้าตอนเล่นใหม่: แถบบนสุด (เทิร์น/สถานะ/ปุ่มขนาดช่อง) | กระดาน (ซ้าย) | เมนู (ขวา) */
+(function(){
+  const gs=document.getElementById('gameScreen');
+  if(!gs)return;
+  const hdr=document.createElement('div');hdr.id='gHeader';
+  ['turninfo','turnTimer','cellZoom','status'].forEach(id=>{const e=document.getElementById(id);if(e)hdr.appendChild(e);});
+  const wrap=gs.querySelector('.wrap');
+  gs.insertBefore(hdr,wrap);
+  const h1=gs.querySelector('h1');if(h1)h1.style.display='none';
+  const st=document.createElement('style');
+  st.textContent=
+    '#gameScreen{max-width:1240px!important;}'+
+    '#gHeader{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 12px;margin-bottom:10px;border:2px solid var(--line);border-radius:10px;background:var(--panel);}'+
+    '#gHeader>*{margin:0!important;}'+
+    '#gHeader #turninfo{flex:1;min-width:200px;text-align:left!important;}'+
+    '#gHeader #turnTimer{text-align:left!important;}'+
+    '#gHeader #status{font-size:12px;opacity:.85;}'+
+    '#gameScreen .wrap{display:grid!important;grid-template-columns:minmax(0,1fr) 330px;gap:12px;align-items:start;max-width:none!important;margin:0!important;}'+
+    '#gameScreen #board{justify-self:start;max-width:100%;}'+
+    '#gameScreen .wrap>.panel{width:100%!important;max-width:none!important;margin:0!important;box-sizing:border-box;}'+
+    '';
+  document.head.appendChild(st);
+})();
+</script>
+
+<script>
+/* จัดแบบคอลัมน์ (กระดานซ้าย เมนูขวา) ทุกขนาดจอ และย่อช่องให้พอดีความกว้าง */
+(function(){
+  const st=document.createElement('style');
+  st.textContent=
+    '#gameScreen .wrap{grid-template-columns:minmax(0,1fr) minmax(130px,34%)!important;gap:8px!important;}'+
+    '@media (max-width:600px){#gameScreen .wrap>.panel{font-size:11px;padding:6px!important;}#gameScreen .wrap>.panel button{font-size:11px;padding:4px!important;}#gameScreen .wrap>.panel .row{font-size:11px;}}';
+  document.head.appendChild(st);
+  let lastCols=-1;
+  function fit(){
+    const wrap=document.querySelector('#gameScreen .wrap');
+    if(!wrap||typeof COLS==='undefined')return;
+    const W=wrap.clientWidth;if(!W)return;
+    const menuW=Math.max(130,Math.min(W*0.34,W));
+    const avail=W-menuW-8;
+    let cell=Math.floor((avail-8)/COLS)-1;
+    cell=Math.max(8,Math.min(48,cell));
+    document.documentElement.style.setProperty('--cell',cell+'px');
+    const v=document.getElementById('zoomVal');if(v)v.textContent=cell;
+    lastCols=COLS;
+  }
+  const r0=render;
+  render=function(){
+    const r=r0.apply(this,arguments);
+    if(typeof COLS!=='undefined'&&COLS!==lastCols)fit();
+    return r;
+  };
+  window.addEventListener('resize',fit);
+  window.addEventListener('orientationchange',fit);
+})();
+</script>
+
+<script>
+/* ปรับกระดานให้พอดีทั้งความกว้างและความสูงของจอ (รวมแนวนอน) และเมนูเลื่อนได้ในกรอบจอ */
+(function(){
+  let lastKey='';
+  function fit2(){
+    const wrap=document.querySelector('#gameScreen .wrap');
+    const hdr=document.getElementById('gHeader');
+    if(!wrap||typeof COLS==='undefined'||typeof ROWS==='undefined')return;
+    const W=wrap.clientWidth;if(!W)return;
+    const menuW=Math.max(130,Math.min(W*0.34,W));
+    const availW=W-menuW-8;
+    const cellW=Math.floor((availW-8)/COLS)-1;
+    const top=hdr?hdr.getBoundingClientRect().bottom:0;
+    const availH=Math.max(200,window.innerHeight-top-12);
+    const cellH=Math.floor((availH-8)/ROWS)-1;
+    let cell=Math.max(8,Math.min(48,cellW,cellH));
+    document.documentElement.style.setProperty('--cell',cell+'px');
+    const v=document.getElementById('zoomVal');if(v)v.textContent=cell;
+    const menu=wrap.querySelector(':scope>.panel');
+    if(menu){menu.style.maxHeight=availH+'px';menu.style.overflowY='auto';}
+    lastKey=COLS+'x'+ROWS;
+  }
+  const r0=render;
+  render=function(){
+    const r=r0.apply(this,arguments);
+    if(typeof COLS!=='undefined'&&(COLS+'x'+ROWS)!==lastKey)fit2();
+    return r;
+  };
+  window.addEventListener('resize',fit2);
+  window.addEventListener('orientationchange',()=>setTimeout(fit2,200));
+  fit2();
+})();
+</script>
+
+<script>
+/* กระดานพอดีกับจอ: ความสูงคิดจากตำแหน่งเริ่มของเลย์เอาต์ และคอลัมน์กระดานไม่เว้นว่าง */
+(function(){
+  const st=document.createElement('style');
+  st.textContent='#gameScreen .wrap{grid-template-columns:auto minmax(150px,1fr)!important;}#gameScreen #board{justify-self:start!important;}';
+  document.head.appendChild(st);
+  let lastKey='';
+  function fit3(){
+    const wrap=document.querySelector('#gameScreen .wrap');
+    if(!wrap||typeof COLS==='undefined'||typeof ROWS==='undefined')return;
+    const W=wrap.clientWidth;if(!W)return;
+    const cellW=Math.floor((W-150-10)/COLS)-1;
+    const top=wrap.getBoundingClientRect().top;
+    const availH=Math.max(160,window.innerHeight-top-8);
+    const cellH=Math.floor((availH-6)/ROWS)-1;
+    const cell=Math.max(8,Math.min(48,cellW,cellH));
+    document.documentElement.style.setProperty('--cell',cell+'px');
+    const v=document.getElementById('zoomVal');if(v)v.textContent=cell;
+    const menu=wrap.querySelector(':scope>.panel');
+    if(menu){menu.style.maxHeight=availH+'px';menu.style.overflowY='auto';}
+    lastKey=COLS+'x'+ROWS;
+  }
+  const r0=render;
+  render=function(){
+    const r=r0.apply(this,arguments);
+    if(typeof COLS!=='undefined'&&(COLS+'x'+ROWS)!==lastKey)fit3();
+    return r;
+  };
+  window.addEventListener('resize',()=>setTimeout(fit3,50));
+  window.addEventListener('orientationchange',()=>setTimeout(fit3,250));
+  setTimeout(fit3,300);
+})();
+</script>
