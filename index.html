@@ -14428,14 +14428,14 @@ dealDamage=function(x,y,d,kind){
   }
   if(a&&isJg(a)&&!jgBusy&&(a.jgUlt||0)>0&&dmg>0)dmg+=6;
   let healAmt=0;
-  if(a&&isJg(a)&&!jgBusy&&jgNormal&&(a.jgPts||0)>=2&&t&&!isJg(t)&&dmg>0){
+  if(a&&isJg(a)&&!jgBusy&&jgNormal&&(a.jgPts||0)>=2&&!isJg(t)&&dmg>0){
     let bon=0;
     for(let k=0;k<a.jgPts;k++){bon+=rollT(BON);healAmt+=rollT(HEA);}
     dmg+=bon;a.jgPts=0;
     log('⚖️ ปลดปล่อยแต้ม! ดาเมจโบนัส '+bon);
   }
   const r=jgDealPrev(x,y,dmg,kind);
-  if(healAmt>0&&a&&a.hp>0){a.hp=Math.min(a.maxHp,a.hp+healAmt);log('⚖️ ฟื้น HP '+healAmt);}
+  if(healAmt>0&&a&&a.hp>0){const before=a.hp;a.hp=Math.min(a.maxHp,a.hp+healAmt);log('⚖️ ฟื้น HP +'+(a.hp-before)+' (สุ่มได้ '+healAmt+', เลือดเต็ม '+a.maxHp+')');}
   if(isJg(t)&&!jgBusy&&dmg>0)jgAddPt(t);
   return r;
 };
