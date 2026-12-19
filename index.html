@@ -11519,7 +11519,7 @@ const mkBondTargets=p=>{const i=mkIdx(p),r=[];state.units.forEach(u=>{if(u&&u.hp
 const mkCapOK=(p,t)=>!(p.mkUltDone||[]).includes(t);
 const mkCanPick=p=>mkBondTargets(p).some(t=>mkCapOK(p,t)&&dist(p.x,p.y,t.x,t.y)<=10);
 const mkInMist=t=>(!!state.mkMist&&dist(state.mkMist.cx,state.mkMist.cy,t.x,t.y)<=2)||mkInFog(t);
-const gearReady=p=>isMk(p)&&p.mkForm===2&&(p.mkTurns||0)>=2&&p.flame>=8&&(p.mkBonds||0)>=3;
+const gearReady=p=>isMk(p)&&p.mkForm===2&&(p.mkTurns||0)>=4&&p.flame>=10&&(p.mkBonds||0)>=4;
 function mkOccupant(t,x,y){const ti=state.units.indexOf(t);const u=unitAt(x,y,ti);if(u&&u!==t)return u;const e=enemyAt(x,y);if(e&&e!==t)return e;return null;}
 function mkApplyBond(p,t){if(!t||t.hp<=0)return;t.mkBond={turns:4,owner:mkIdx(p)};if(p.mkForm===2)p.mkBonds=(p.mkBonds||0)+1;}
 function mkAsura(p){if(!(p.mkAsura>0))p.atk+=3;p.mkAsura=3;log('👹 อสูร! โจมตี +3 นาน 3 เทิร์น');}
@@ -11606,7 +11606,7 @@ function mkAct(p,x,y){const m=selMode;
  if(m==='mk_ult_pick'){p.mkCtl={t:ymTarget(x,y)};p.mkCtlSrc=null;selMode='mk_ult_move';log('🎯 ยึดร่างแล้ว! เลือกช่องที่ให้ศัตรูไปยืน (ไม่เกิน 5 ช่อง)');render();refresh();return;}
  if(m==='mk_ult_move'){const t=p.mkCtl.t;t.x=x;t.y=y;selMode='mk_ult_hit';log('👊 เลือกเป้าที่ให้ศัตรูโจมตี');render();refresh();return;}
  if(m==='mk_ult_hit'){const t=p.mkCtl.t;const sp6=p.mkCtlSrc==='sp6';const dmg=(t.atk||1)+(sp6?spv(p,'heavBonus'):((p.mkForm||2)===3?2:1));dealDamage(x,y,dmg,'physical');mkGain(p,1);
-  if(sp6){p.mkCtl=null;p.mkCtlSrc=null;p.cd1=spv(p,'cd');log('🕊️ สวรรค์! ศัตรูตีปกติ '+dmg+' ดมจ');return ymDone();}
+  if(sp6){p.mkCtl=null;p.mkCtlSrc=null;p.cd1=spv(p,'cd');log('🕊️ สวรรค์! ศัตรูตีปกติ '+dmg+' ดมจ');if((p.mkForm||1)===3&&t.charId&&t.hp>0&&!p.mkMimic){mkMimic(p,t.charId);p.mkMimic.single=true;p.mkMimic.skip=true;}return ymDone();}
   {const v=ymTarget(x,y);if(v&&v!==t){const vi=state.units.indexOf(v);if(vi<0||isFoe(vi))mkApplyBond(p,v);}}p.mkUltDone=(p.mkUltDone||[]).concat([t]);p.mkUltLeft=(p.mkUltLeft||1)-1;p.mkCtl=null;log('🔫 กระสุนยึดร่าง! ศัตรูตี '+dmg+' ดมจ');
   if(p.mkUltLeft>0&&mkCanPick(p)){selMode='mk_ult_pick';log('🔫 ยึดร่างคู่: เลือกศัตรูที่ติดพันธะอีก 1 ตัว');render();refresh();return;}
   if(!p.mkUltFree)p.cdUlt=5;p.mkUltLeft=0;p.mkUltDone=[];p.mkUltFree=false;return ymDone();}
@@ -11615,7 +11615,7 @@ function mkToggle(m){selMode=selMode===m?null:m;if(selMode)log('เลือก�
 /* ===== Six Paths / หมอกพรางกาย: ตัวช่วย ===== */
 const mkReal=p=>!!p&&(p.charId==='mukuro'||!!p.mkMimic);
 let mkFx=null;
-const MK_SP={clones:[5,6,8],cloneTurns:[3,3,4],hellBox:[5,5,7],beastN:[5,7,9],beastDmg:[3,3,4],beastBox:[4,5,6],beastRng:[2,2,3],flame:[4,5,6],hAtk:[2,3,4],hMove:[1,2,2],hHeal:[5,8,12],hDur:[3,3,4],heavBox:[5,7,9],heavBonus:[0,1,2],ghostTurns:[1,3,6],cd:[2,2,1]};
+const MK_SP={clones:[5,6,8],cloneTurns:[3,3,4],hellBox:[5,5,7],beastN:[5,7,9],beastDmg:[3,3,4],beastBox:[4,5,6],beastRng:[2,2,3],flame:[4,5,6],hAtk:[2,3,4],hMove:[1,2,2],hHeal:[5,8,12],hDur:[3,3,4],heavBox:[5,7,9],heavBonus:[0,1,2],ghostTurns:[1,2,3],cd:[2,2,1]};
 const spv=(p,k)=>MK_SP[k][(p.mkForm||1)-1];
 function mkPathDesc(n,p){const g=k=>spv(p,k);
  if(n===1)return 'เสกภาพลวงของเรา '+g('clones')+' ตัว สุ่มวางในระยะ '+g('hellBox')+'x'+g('hellBox')+' แล้วตัวจริงเลือกวาปไปช่องใดก็ได้ในระยะนั้น (ภาพลวงอยู่ '+g('cloneTurns')+' เทิร์น ศัตรูตีโดนแล้วสลาย)';
@@ -11637,7 +11637,7 @@ const MK_PATHS=[
  {n:6,t:'6 สวรรค์ (Heavens)',d:'ควบคุมศัตรู 1 ตัวในระยะ 5x5 ให้เดินแล้วตีปกติได้อย่างเดียว'}];
 function mkPathOK(p,n){const me=mkIdx(p);
  if(n===1)return mkBox(p.x,p.y,spv(p,'hellBox')).some(c=>!(c[0]===p.x&&c[1]===p.y)&&mkPlain(c[0],c[1],me));
- if(n===2)return state.units.some((u,i)=>u&&i!==me&&u.charId!=='mukuro'&&!u.mkMimic);
+ if(n===2)return CHARACTERS.some(c=>mkCopyOK(p.mkForm||1,c));
  if(n===6)return mkBox(p.x,p.y,spv(p,'heavBox')).some(c=>!!foeAt(c[0],c[1]));
  return true;}
 function mkPicker(p){
@@ -11655,7 +11655,8 @@ function mkPicker(p){
  el.appendChild(box);el.onclick=e=>{if(e.target===el)el.remove();};document.body.appendChild(el);}
 function mkChoosePath(p,n){
  selMode=null;
- if(n===1||n===2||n===6){selMode='mk_sp'+n;log('เลือกเป้าหมายจากช่องที่ไฮไลต์');render();refresh();return;}
+ if(n===2)return mkCharPick(p);
+ if(n===1||n===6){selMode='mk_sp'+n;log('เลือกเป้าหมายจากช่องที่ไฮไลต์');render();refresh();return;}
  if(n===3)return mkBeasts(p);
  if(n===4){mkGain(p,spv(p,'flame'));p.cd1=spv(p,'cd');log('👹 อสูร! ไฟสายหมอก +'+spv(p,'flame')+' (ไฟ '+p.flame+'/10)');return ymDone();}
  if(n===5){const ba=spv(p,'hAtk'),bm=spv(p,'hMove');if(!(p.mkHuman>0)){p.mkHBuf={a:ba,m:bm};p.atk+=ba;p.move+=bm;p.moveLeft+=bm;}p.mkHuman=spv(p,'hDur');const h=Math.min(spv(p,'hHeal'),p.maxHp-p.hp);p.hp+=h;p.cd1=spv(p,'cd');log('🧍 มนุษย์! ดมจ +'+ba+' เดิน +'+bm+' นาน '+p.mkHuman+' เทิร์น ฮีล '+h);return ymDone();}}
@@ -16574,7 +16575,7 @@ dealDamage=function(x,y,d,kind){
   const ai=state.currentIndex;
   if(d>0&&kind!=='ult'&&ti>=0&&ai!==ti&&isHY(state.units[ti])&&ymFoes(ai,ti)){
     const fi=state.units.findIndex(u=>isFaust(u)&&u.hp>0);
-    if(fi>=0&&!ymFoes(fi,ti)&&Math.random()<0.3){
+    if(false){
       const F=state.units[fi],A=state.units[ai];
       let best=null,bd=1e9;
       for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){
@@ -16707,7 +16708,7 @@ function omS3(p){
   OM_PLUS.forEach(([dx,dy])=>{
     const x=p.x+dx,y=p.y+dy;
     if(!inBounds(x,y)||omRiceAt(x,y))return;
-    state.omRice.push([x,y]);
+    state.omRice.push([x,y,state.units.indexOf(p)]);
   });
   p.cdUlt=2;
   log('🌾 ตากข้าวเป็นกากบาทบนสนามแล้ว');
@@ -16947,5 +16948,422 @@ refresh=function(){
   g('skill1').disabled=off;
   g('skill2').disabled=off||duel||!isTy(p)||p.cd2>0;
   g('ult').disabled=off||duel||!isTy(p)||p.cdUlt>0;
+};
+</script>
+<script>
+
+/* ===== ลงไปเคลียดิ้แมน (Clear Diman) ===== */
+const CL_IMG='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCADwAPADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD58ooortMQooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKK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';
+const isClear=p=>!!p&&p.charId==='clear';
+const CL_RING=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+CHARACTERS.push({id:'clear',name:'ลงไปเคลียดิ้แมน',hp:40,atk:5,move:3,atkRange:1,shield:0,
+  s1:'เดินไปถีบศัตรูในระยะ 4 ช่องรอบตัว ดาเมจ 6 ผลักศัตรูไป 2 ช่อง สตั๊น 1 เทิร์น (CD 2)',
+  s2:'รถ 🛻 เลือกทิศ พุ่งไปข้างหน้า 7 ช่อง กว้าง 3 ทำลายสิ่งกีดขวางที่ศัตรูสร้าง (ของแมพทำลายไม่ได้) ชนศัตรูดาเมจ 6 ถอยหลัง 3 ช่อง สตั๊น 1 เทิร์น (CD 4)',
+  sUlt:'Ultimate: สุ่มเสกตัวละครหนึ่งตัวในเกม ตัวนั้นเดินไปหาศัตรูที่เลือกและโจมตีด้วยดาเมจปกติของตัวนั้น แล้วหายไป (CD 5)',
+  passive:'โจมตีด้วยเท้า: การโจมตีปกติสร้างดาเมจและผลักศัตรูถอยหลัง 1 ช่อง',
+  passiveId:'clear',b1:'สกิล1 ถีบ',b2:'สกิล2 รถ',bu:'Ultimate เคลียร์',img:CL_IMG,thumb:CL_IMG});
+RANGES.clear={s1:'ศัตรูในระยะ 4 ช่อง',s2:'ทิศที่เลือก 7 ช่อง กว้าง 3',u:'ศัตรูที่เลือกในแมพ'};
+CS_CAT.fighter.push('clear');
+
+/* ผลักเป้าหมายไปทีละช่อง (หยุดเมื่อชนกำแพง/สิ่งกีดขวาง/ตัวอื่น) */
+function clPush(t,dx,dy,n){
+  const ti=state.units.indexOf(t);
+  for(let i=0;i<Math.abs(n);i++){
+    const sx=n>0?dx:-dx,sy=n>0?dy:-dy;
+    const nx=t.x+sx,ny=t.y+sy;
+    if(!ymOpen(nx,ny)||unitAt(nx,ny,ti)||enemyAt(nx,ny))break;
+    t.x=nx;t.y=ny;
+  }
+}
+function clTgt(tk){return tk.k==='u'?state.units[tk.i]:state.enemies[tk.i];}
+
+/* สกิล 1: เดินไปยืนข้างศัตรูแล้วถีบ */
+function clS1(p,x,y){
+  if(Math.max(Math.abs(x-p.x),Math.abs(y-p.y))>4)return false;
+  const t=ymTarget(x,y);if(!t)return false;
+  const ci=state.units.indexOf(p);
+  let best=null,bd=1e9;
+  CL_RING.forEach(([dx,dy])=>{
+    const cx=t.x+dx,cy=t.y+dy;
+    if(!ymOpen(cx,cy)||unitAt(cx,cy,ci)||enemyAt(cx,cy))return;
+    const dd=Math.max(Math.abs(cx-p.x),Math.abs(cy-p.y));
+    if(dd<bd){bd=dd;best=[cx,cy];}
+  });
+  if(best){p.x=best[0];p.y=best[1];}
+  const dx=Math.sign(t.x-p.x),dy=Math.sign(t.y-p.y);
+  window.clInSkill=true;
+  try{dealDamage(t.x,t.y,6,'physical');}finally{window.clInSkill=false;}
+  if(t.hp>0){clPush(t,dx,dy,2);stunUnit(t,1);}
+  p.cd1=2;selMode=null;
+  log('🦵 ถีบ! ดาเมจ 6 ผลักศัตรู 2 ช่อง');
+  ymDone();return true;
+}
+/* สกิล 2: รถพุ่งไปข้างหน้า */
+function clS2(p,x,y){
+  const dx=x-p.x,dy=y-p.y;
+  if(Math.max(Math.abs(dx),Math.abs(dy))!==1)return false;
+  const px=-dy,py=dx;
+  const ci=state.units.indexOf(p);
+  const hitU=[];let steps=0;
+  lane:for(let k=1;k<=7;k++){
+    for(let w=-1;w<=1;w++){
+      const cx=p.x+dx*k+px*w,cy=p.y+dy*k+py*w;
+      if(!inBounds(cx,cy))break lane;
+      if(isRealWall(cx,cy))break lane;
+      const ik=k2(cx,cy);
+      if(state.viInk&&state.viInk[ik]){
+        const o=state.viInk[ik];
+        if(typeof o.owner==='number'&&ymFoes(ci,o.owner))delete state.viInk[ik];
+      }
+      if(Array.isArray(state.omRice)){
+        state.omRice=state.omRice.filter(([a,b,o])=>!(a===cx&&b===cy&&(typeof o!=='number'||ymFoes(ci,o))));
+      }
+      const t=ymTarget(cx,cy);
+      if(t&&!hitU.includes(t))hitU.push(t);
+    }
+    steps=k;
+  }
+  if(steps>0){
+    const ex=p.x+dx*steps,ey=p.y+dy*steps;
+    if(!unitAt(ex,ey,ci)&&!enemyAt(ex,ey)){p.x=ex;p.y=ey;}
+  }
+  hitU.forEach(t=>{
+    window.clInSkill=true;
+    try{dealDamage(t.x,t.y,6,'physical');}finally{window.clInSkill=false;}
+    if(t.hp>0){clPush(t,dx,dy,-3);stunUnit(t,1);}
+  });
+  p.cd2=4;selMode=null;
+  log('🛻 รถพุ่ง '+steps+' ช่อง ชนศัตรู '+hitU.length+' ตัว');
+  ymDone();return true;
+}
+/* Ultimate: เสกตัวละครสุ่ม ให้เดินไปโจมตีศัตรูที่เลือก */
+function clU(p,x,y){
+  const t=ymTarget(x,y);if(!t)return false;
+  let tk=null;
+  const ui=state.units.indexOf(t),ei=state.enemies.indexOf(t);
+  if(ui>=0)tk={k:'u',i:ui};else if(ei>=0)tk={k:'e',i:ei};
+  if(!tk)return false;
+  let sp=null;
+  for(const [dx,dy] of CL_RING){
+    const cx=p.x+dx,cy=p.y+dy;
+    if(ymOpen(cx,cy)&&!unitAt(cx,cy,-1)&&!enemyAt(cx,cy)){sp=[cx,cy];break;}
+  }
+  if(!sp)return false;
+  const pool=CHARACTERS.filter(c=>c.id!=='clear');
+  const ch=pool[Math.floor(Math.random()*pool.length)];
+  state.clSum=Array.isArray(state.clSum)?state.clSum:[];
+  state.clSum.push({name:ch.name,atk:ch.atk||1,move:ch.move||3,range:ch.atkRange||1,x:sp[0],y:sp[1],tk:tk});
+  p.cdUlt=5;selMode=null;
+  log('✨ เสก '+ch.name+' ออกมาเพื่อไปโจมตีศัตรู');
+  ymDone();return true;
+}
+/* ก้าวของตัวที่เสกมา (ทุกเทิร์น): เดินเข้าหาเป้า ถึงระยะแล้วโจมตีและหายไป */
+function clAdvance(){
+  if(!Array.isArray(state.clSum)||!state.clSum.length)return;
+  const keep=[];
+  state.clSum.forEach(s=>{
+    const t=clTgt(s.tk);
+    if(!t||!(t.hp>0))return;
+    const dist=()=>Math.max(Math.abs(t.x-s.x),Math.abs(t.y-s.y));
+    let steps=s.move;
+    while(steps>0&&dist()>s.range){
+      let best=null,bd=dist();
+      CL_RING.forEach(([dx,dy])=>{
+        const nx=s.x+dx,ny=s.y+dy;
+        if(!ymOpen(nx,ny)||unitAt(nx,ny,-1)||enemyAt(nx,ny))return;
+        const d2=Math.max(Math.abs(t.x-nx),Math.abs(t.y-ny));
+        if(d2<bd){bd=d2;best=[nx,ny];}
+      });
+      if(!best)break;
+      s.x=best[0];s.y=best[1];steps--;
+    }
+    if(dist()<=s.range){
+      window.clInSkill=true;
+      try{dealDamage(t.x,t.y,s.atk,'physical');}finally{window.clInSkill=false;}
+      log('💥 '+s.name+' โจมตีแล้วหายไป ดาเมจ '+s.atk);
+      return;
+    }
+    keep.push(s);
+  });
+  state.clSum=keep;
+}
+
+/* ดาเมจ: การโจมตีปกติของลงไปเคลียดิ้แมนผลักศัตรู 1 ช่อง */
+const clDD=dealDamage;
+dealDamage=function(x,y,d,kind){
+  const a=state.units[state.currentIndex];
+  const ti=state.units.findIndex((u,i)=>u&&u.hp>0&&u.x===x&&u.y===y);
+  const t=ti>=0?state.units[ti]:(enemyAt(x,y)||null);
+  const r=clDD(x,y,d,kind);
+  if(d>0&&isClear(a)&&!window.clInSkill&&t&&t.hp>0&&a!==t){
+    const dx=Math.sign(t.x-a.x),dy=Math.sign(t.y-a.y);
+    if(dx||dy)clPush(t,dx,dy,1);
+  }
+  return r;
+};
+
+/* จบการเริ่มเทิร์น: ตัวที่เสกมาขยับ */
+const clST=startTurn;
+startTurn=function(np){
+  const r=clST.apply(this,arguments);
+  clAdvance();
+  return r;
+};
+
+/* ปุ่ม */
+['skill1','skill2','ult'].forEach(id=>{
+  const b=document.getElementById(id),o=b.onclick;
+  b.onclick=function(e){
+    const p=state.units[state.currentIndex];
+    if(!isClear(p))return o.call(this,e);
+    if(nyBusy||animating||state.winner!=null)return;
+    if(!isMyTurn()||locked(p))return;
+    if(id==='skill1'){if(p.cd1>0)return;selMode=selMode==='cl_s1'?null:'cl_s1';render();refresh();return;}
+    if(id==='skill2'){if(p.cd2>0)return;selMode=selMode==='cl_s2'?null:'cl_s2';render();refresh();return;}
+    if(p.cdUlt>0)return;
+    selMode=selMode==='cl_u'?null:'cl_u';render();refresh();
+  };
+});
+const clHC=handleClick;
+handleClick=function(x,y){
+  const p=state.units[state.currentIndex];
+  if(isClear(p)&&selMode&&selMode.indexOf('cl_')===0){
+    if(animating||state.winner!=null||!isMyTurn()||locked(p))return;
+    let ok=false;
+    if(selMode==='cl_s1')ok=clS1(p,x,y);
+    else if(selMode==='cl_s2')ok=clS2(p,x,y);
+    else if(selMode==='cl_u')ok=clU(p,x,y);
+    if(!ok){selMode=null;render();refresh();}
+    return;
+  }
+  return clHC.apply(this,arguments);
+};
+
+/* ไฮไลต์ และแสดงตัวที่เสกมา */
+const clRd=render;
+render=function(){
+  clRd.apply(this,arguments);
+  const p=state.units[state.currentIndex];
+  if(selMode&&selMode.indexOf('cl_')===0&&isClear(p)){
+    if(selMode==='cl_s1'){
+      for(let dx=-4;dx<=4;dx++)for(let dy=-4;dy<=4;dy++){
+        const x=p.x+dx,y=p.y+dy;if(!inBounds(x,y))continue;
+        const el=boardEl.children[y*COLS+x];if(el)el.classList.add('zone');
+      }
+    }else if(selMode==='cl_s2'){
+      CL_RING.forEach(([dx,dy])=>{const x=p.x+dx,y=p.y+dy;if(!inBounds(x,y))return;const el=boardEl.children[y*COLS+x];if(el)el.classList.add('zone');});
+    }else if(selMode==='cl_u'){
+      state.units.forEach(u=>{if(u&&u.hp>0&&isFoe(state.units.indexOf(u))){const el=boardEl.children[u.y*COLS+u.x];if(el)el.classList.add('zone');}});
+      (state.enemies||[]).forEach(e=>{if(e.hp>0){const el=boardEl.children[e.y*COLS+e.x];if(el)el.classList.add('zone');}});
+    }
+  }
+  (state.clSum||[]).forEach(s=>{
+    if(!inBounds(s.x,s.y))return;
+    const el=boardEl.children[s.y*COLS+s.x];
+    if(el)el.style.outline='2px dashed #6cf';
+  });
+};
+const clRf=refresh;
+refresh=function(){
+  clRf.apply(this,arguments);
+  const p=state.units[state.currentIndex];
+  if(!isClear(p))return;
+  const off=!isMyTurn()||locked(p)||state.winner!=null;
+  const g=id=>document.getElementById(id);
+  g('lb1').textContent='สกิล1 ถีบ'+(p.cd1>0?' [CD '+p.cd1+']':'');
+  g('lb2').textContent='สกิล2 รถ 🛻'+(p.cd2>0?' [CD '+p.cd2+']':'');
+  g('lbu').textContent='Ultimate เคลียร์'+(p.cdUlt>0?' [CD '+p.cdUlt+']':'');
+  g('skill1').disabled=off||p.cd1>0;
+  g('skill2').disabled=off||p.cd2>0;
+  g('ult').disabled=off||p.cdUlt>0;
+};
+</script>
+<script>
+
+/* ===== Mukuro: เปรต เลือกตัวละครได้ทุกตัว (ยกเว้นตัวที่ต้องใช้การ์ดและตัวจากกล่องในร่าง 1-2) ===== */
+function mkCopyOK(form,c){
+  if(!c||c.id==='mukuro')return false;
+  if(form===3)return true;
+  return !c.hidden;
+}
+function mkDoCopy(p,tid){
+  if(tid==='random'){
+    const pool=CHARACTERS.filter(c=>c.id!=='mukuro'&&c.id!=='random'&&!c.hidden);
+    tid=pool[Math.floor(Math.random()*pool.length)].id;
+  }
+  selMode=null;
+  mkMimic(p,tid);
+  ymDone();
+}
+function mkCharPick(p){
+  const old=document.getElementById('mkCharPicker');if(old)old.remove();
+  const el=document.createElement('div');el.id='mkCharPicker';
+  el.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;display:flex;align-items:center;justify-content:center;';
+  const box=document.createElement('div');
+  box.style.cssText='background:#1b1b2b;color:#fff;padding:12px;border-radius:10px;max-width:90vw;max-height:80vh;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;';
+  const head=document.createElement('div');head.style.cssText='grid-column:1/-1;font-weight:bold;';
+  head.textContent='เลือกตัวละครที่จะเลียนแบบ (เปรต ร่าง '+(p.mkForm||1)+')';
+  box.appendChild(head);
+  CHARACTERS.filter(c=>mkCopyOK(p.mkForm||1,c)).forEach(c=>{
+    const b=document.createElement('button');b.textContent=c.name;
+    b.onclick=()=>{el.remove();mkDoCopy(p,c.id);};
+    box.appendChild(b);
+  });
+  const cancel=document.createElement('button');cancel.textContent='ยกเลิก';
+  cancel.onclick=()=>el.remove();
+  box.appendChild(cancel);
+  el.appendChild(box);document.body.appendChild(el);
+}
+</script>
+<script>
+
+/* ร่าง 3 สวรรค์: สิงเข้าศัตรูแล้วใช้สกิลของศัตรูได้เพียง 1 สกิล จากนั้นกลับร่าง */
+const mkYmDone0=ymDone;
+ymDone=function(){
+  const cur=state.units[state.currentIndex];
+  const m=cur&&cur.mkMimic;
+  if(m&&m.single){
+    if(m.skip){m.skip=false;}
+    else{mkRevert(cur);log('👻 ใช้สกิลของศัตรูครบ 1 สกิล กลับร่าง Mukuro');}
+  }
+  return mkYmDone0.apply(this,arguments);
+};
+</script>
+<script>
+
+/* ===== Heishou Pack: Mao Branch Adept Faust (ปรับใหม่) ===== */
+const faPrevDD=dealDamage;
+const faPrevST=startTurn;
+const faPrevRd=render;
+(function(){
+  const c=CHARACTERS.find(x=>x.id==='faust');
+  if(c){
+    c.s1='Blinkstep (CD 2): เลือกทิศ พุ่งไปข้างหน้า 4 ช่องเป็นเส้นตรง ศัตรูที่ผ่านได้ดาเมจ 5 (โอกาส 30% เป็น 1.2 เท่า) หลังใช้เพิ่มความเร็ว +2 (1 เทิร์น)';
+    c.s2='Clearing the path, my lord (CD 3): เลือกทิศ พุ่งไปข้างหน้า 4 ช่อง ผลักศัตรูที่อยู่ในทาง ดาเมจ 6 แปะลดความเร็วศัตรู 2 และลดดาเมจศัตรู 2 (2 เทิร์น)';
+    c.sUlt='Traceless to sight and sound alike (CD 4): เลือกทิศ พุ่งไปข้างหน้า 5 ช่อง ลากศัตรู ดาเมจ 10 สตั๊น 1 เทิร์น (โอกาส 20% เป็น 2 เท่า) ไม่สามารถ parry ได้ หลังใช้เพิ่มความเร็ว +3 (2 เทิร์น)';
+    c.passive='ถ้าศัตรูโจมตี The Lord of Hongyuan (ทีมเดียวกัน) ด้วยการโจมตีที่ไม่ใช่ Ultimate มีโอกาส 30% วาปไปข้างศัตรู ปัดการโจมตี และสตั๊นศัตรู 1 เทิร์น ใช้ได้ 1 ครั้งต่อ 1 เทิร์น | เป็น heishou pack เข้าเงื่อนไขพาสซีฟของ Hongyuan | บัฟความเร็วสแต็คได้ (ค่าและเทิร์น)';
+  }
+})();
+
+/* บัฟความเร็วของ Faust (สแต็คได้ทั้งค่าและจำนวนเทิร์น) */
+function faSpeedAdd(p,amt,turns){
+  if(p.fdSpd){p.fdSpd.amt+=amt;p.fdSpd.turns+=turns;}else p.fdSpd={amt:amt,turns:turns};
+  p.move+=amt;p.moveLeft=(p.moveLeft||0)+amt;
+  log('💨 Faust เพิ่มความเร็ว +'+amt+' ('+turns+' เทิร์น)');
+}
+/* ผลักศัตรูไปข้างหน้า n ช่อง (หยุดเมื่อชนกำแพง/ตัวอื่น) */
+function faPushFwd(t,dx,dy,n){
+  const ti=state.units.indexOf(t);
+  for(let i=0;i<n;i++){
+    const nx=t.x+dx,ny=t.y+dy;
+    if(!ymOpen(nx,ny)||unitAt(nx,ny,ti)||enemyAt(nx,ny))break;
+    t.x=nx;t.y=ny;
+  }
+}
+/* จำนวนช่องที่พุ่งได้ (ผ่านศัตรูได้ แต่ไม่ผ่านตัวพวกเดียวกัน/กำแพง) */
+function faReach(p,dx,dy,n){
+  const fi=state.units.indexOf(p);let r=0;
+  for(let k=1;k<=n;k++){const cx=p.x+dx*k,cy=p.y+dy*k;if(!ymOpen(cx,cy)||faAllyAt(cx,cy,fi))break;r=k;}
+  return r;
+}
+
+/* สกิล 1: Blinkstep */
+function faS1(p,x,y){
+  const d=faDirOf(p,x,y,4);if(!d)return false;
+  const [dx,dy]=d;
+  const reach=faReach(p,dx,dy,4);
+  const dmg=Math.random()<0.3?6:5;
+  const hit=[];
+  for(let k=1;k<=reach;k++){const t=ymTarget(p.x+dx*k,p.y+dy*k);if(t&&!hit.includes(t))hit.push(t);}
+  hit.forEach(t=>dealDamage(t.x,t.y,dmg,'physical'));
+  if(reach>0){p.x+=dx*reach;p.y+=dy*reach;}
+  p.cd1=2;selMode=null;
+  log('⚡ Blinkstep! ดาเมจ '+dmg);
+  faSpeedAdd(p,2,1);
+  ymDone();return true;
+}
+/* สกิล 2: ผลักศัตรูไปข้างหน้า + ลดความเร็วและลดดาเมจศัตรู */
+function faS2(p,x,y){
+  const d=faDirOf(p,x,y,4);if(!d)return false;
+  const [dx,dy]=d;
+  const reach=faReach(p,dx,dy,4);
+  const hit=[];
+  for(let k=1;k<=reach;k++){const t=ymTarget(p.x+dx*k,p.y+dy*k);if(t&&!hit.includes(t))hit.push(t);}
+  hit.forEach(t=>{
+    dealDamage(t.x,t.y,6,'physical');
+    if(t.hp>0){applySlow(t,2,2);t.faWeak={turns:2,amt:2};faPushFwd(t,dx,dy,2);}
+  });
+  if(reach>0){
+    const ex=p.x+dx*reach,ey=p.y+dy*reach;
+    if(!unitAt(ex,ey,state.units.indexOf(p))&&!enemyAt(ex,ey)){p.x=ex;p.y=ey;}
+  }
+  p.cd2=3;selMode=null;
+  log('🗡️ Clearing the path! ดาเมจ 6 ผลักศัตรู');
+  ymDone();return true;
+}
+/* Ultimate: ลากศัตรู 5 ช่อง ดาเมจ 10 (คริ 20% = 2 เท่า) สตั๊น ห้าม parry */
+function faUlt(p,x,y){
+  const d=faDirOf(p,x,y,5);if(!d)return false;
+  const [dx,dy]=d;
+  const dmg=Math.random()<0.2?20:10;
+  window.hyNoParry=true;
+  try{
+    faDragLine(p,dx,dy,5,dmg,(t,dm)=>{dealDamage(t.x,t.y,dm,'physical');if(t.hp>0)stunUnit(t,1);},false);
+  }finally{window.hyNoParry=false;}
+  faSpeedAdd(p,3,2);
+  p.cdUlt=4;selMode=null;
+  log('🌑 Traceless! ดาเมจ '+dmg);
+  ymDone();return true;
+}
+
+/* ดาเมจ: ปาร์รี่ของ Faust ใช้ได้ 1 ครั้งต่อเทิร์น และศัตรูที่ถูกลดดาเมจ */
+dealDamage=function(x,y,d,kind){
+  const ai=state.currentIndex;
+  const ti=state.units.findIndex((u,i)=>u&&u.hp>0&&u.x===x&&u.y===y);
+  if(d>0&&kind!=='ult'&&ti>=0&&ai!==ti&&isHY(state.units[ti])&&ymFoes(ai,ti)&&!window.hyNoParry){
+    const fi=state.units.findIndex(u=>isFaust(u)&&u.hp>0);
+    if(fi>=0&&!ymFoes(fi,ti)&&!state.units[fi].faParryUsed&&Math.random()<0.3){
+      const F=state.units[fi],A=state.units[ai];
+      let best=null,bd=1e9;
+      for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){
+        if(!dx&&!dy)continue;
+        const cx=A.x+dx,cy=A.y+dy;
+        if(!faFree(cx,cy,fi))continue;
+        const dd=dist(F.x,F.y,cx,cy);if(dd<bd){bd=dd;best=[cx,cy];}
+      }
+      if(best){
+        F.x=best[0];F.y=best[1];F.faParryUsed=true;
+        log('🌀 Faust วาปไปปัดการโจมตี Hongyuan! ศัตรูสตั๊น 1 เทิร์น');
+        stunUnit(A,1);
+        return true;
+      }
+    }
+  }
+  const a=state.units[ai];
+  let dd=d;
+  if(dd>0&&a&&a.faWeak&&a.faWeak.turns>0)dd=Math.max(1,dd-a.faWeak.amt);
+  return faPrevDD(x,y,dd,kind);
+};
+
+/* เริ่มเทิร์น: รีเซ็ตปาร์รี่ของ Faust และนับถอยหลังการลดดาเมจ */
+startTurn=function(np){
+  const r=faPrevST.apply(this,arguments);
+  if(np){
+    if(isFaust(np))np.faParryUsed=false;
+    if(np.faWeak){np.faWeak.turns--;if(np.faWeak.turns<=0)np.faWeak=null;}
+  }
+  return r;
+};
+
+/* ไฮไลต์ให้ตรงระยะใหม่ */
+render=function(){
+  faPrevRd.apply(this,arguments);
+  const cur=state.units[state.currentIndex];
+  if(!isFaust(cur))return;
+  const maxN=selMode==='fa_s2'?4:selMode==='fa_s3'?5:0;
+  if(!maxN)return;
+  [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([dx,dy])=>{
+    for(let k=1;k<=maxN;k++){const x=cur.x+dx*k,y=cur.y+dy*k;if(!inBounds(x,y))break;const el=boardEl.children[y*COLS+x];if(el)el.classList.add('zone');}
+  });
 };
 </script>
