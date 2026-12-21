@@ -17367,3 +17367,105 @@ render=function(){
   });
 };
 </script>
+
+<script>
+/* ===== Special kid (ซัพพอร์ต) ===== */
+(function(){
+const SK_IMG='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#c98a1b"/><circle cx="50" cy="54" r="30" fill="#ffd23f"/><path d="M18 56V44a32 32 0 0 1 64 0v12" fill="none" stroke="#222" stroke-width="7"/><rect x="11" y="46" width="14" height="24" rx="6" fill="#222"/><rect x="75" y="46" width="14" height="24" rx="6" fill="#222"/><circle cx="40" cy="46" r="4"/><circle cx="60" cy="46" r="4"/><ellipse cx="50" cy="68" rx="10" ry="12" fill="#5a1d12"/></svg>');
+CHARACTERS.push({id:'specialkid',name:'Special kid',hp:25,atk:0,move:0,atkRange:1,shield:0,
+ s1:'มอง: เห็นคูลดาวน์สกิลของศัตรูทั้งหมด 1 รอบ (CD 0, ทั้งแมพ)',
+ s2:'เตือน: เพื่อนร่วมทีมได้ "ตื่นตัว" หลบสกิลที่ดาเมจไม่เกิน 4 ได้ 1 รอบ (CD 1, ทั้งแมพ)',
+ sUlt:'โคตรเตือน: เพื่อนร่วมทีมได้ "ตื่นตัว" และศัตรูติด "ตกใจ" โจมตีพลาด 50% 1 รอบ (CD 3, ทั้งแมพ)',
+ passive:'พิเศษ: เพื่อนร่วมทีมที่อยู่ติดกันลากไปด้วยได้ | มี Quiet kid ในสนาม บัฟ/ดีบัฟนานขึ้น 2 รอบ',
+ passiveId:'specialkid',b1:'สกิล1 มอง',b2:'สกิล2 เตือน',bu:'สกิล3 โคตรเตือน',img:SK_IMG,thumb:SK_IMG});
+RANGES.specialkid={s1:'ทั้งแมพ',s2:'ทั้งแมพ',u:'ทั้งแมพ'};
+(CS_CAT.support||CS_CAT.fighter).push('specialkid');
+
+const is=p=>!!p&&p.charId==='specialkid';
+const ally=(i,j)=>i===j||(isTeamMode()&&state.teams[i]!=null&&state.teams[i]===state.teams[j]);
+const dur=()=>state.units.some(u=>u&&/quiet ?kid|เด็กเงียบ/i.test((CHARACTERS.find(c=>c.id===u.charId)||{}).name||''))?3:1;
+function give(key,friend){
+  const me=state.currentIndex;
+  state.units.forEach((u,i)=>{if(u&&ally(me,i)===friend)u[key]={turns:dur(),by:me};});
+}
+function cast(id){
+  const p=state.units[state.currentIndex];
+  if(!is(p)||!isMyTurn()||locked(p)||animating||state.winner!=null)return;
+  if(id==='skill1'){if(p.cd1>0||p.skSee)return;p.skSee={turns:dur(),by:state.currentIndex};log('👀 Special kid มองคูลดาวน์ศัตรู');}
+  if(id==='skill2'){if(p.cd2>0)return;p.cd2=1;give('skAwake',true);log('📢 เตือน! ทีมได้บัฟ "ตื่นตัว"');}
+  if(id==='ult'){if(p.cdUlt>0)return;p.cdUlt=3;give('skAwake',true);give('skScare',false);log('🚨 โคตรเตือน! ทีมตื่นตัว ศัตรูตกใจ');}
+  selMode=null;pushState();render();refresh();
+}
+['skill1','skill2','ult'].forEach(id=>{
+  const b=document.getElementById(id),o=b.onclick;
+  b.onclick=function(e){return is(state.units[state.currentIndex])?cast(id):o&&o.call(this,e);};
+});
+
+const hc=handleClick;
+handleClick=function(x,y){
+  if(is(state.units[state.currentIndex])&&selMode==='atk')return;
+  return hc.apply(this,arguments);
+};
+
+const dd=dealDamage;
+dealDamage=function(x,y,d,kind){
+  const a=state.units[state.currentIndex];
+  const t=state.units.find((u,i)=>u&&isFoe(i)&&u.x===x&&u.y===y);
+  if(d>0&&t){
+    if(a&&a.skScare&&Math.random()<0.5){log('😱 ตกใจ! โจมตีพลาดเป้า');return true;}
+    if(d<=4&&t.skAwake&&selMode!=='atk'){log('⚡ ตื่นตัว! หลบสกิลได้');return true;}
+  }
+  return dd.apply(this,arguments);
+};
+
+/* หมดอายุเมื่อวนกลับมาถึงเทิร์นของคนร่าย */
+const st=startTurn;
+startTurn=function(np,idx){
+  const who=idx!=null?idx:state.units.indexOf(np);
+  state.units.forEach(u=>{if(u)['skSee','skAwake','skScare'].forEach(k=>{
+    if(u[k]&&u[k].by===who&&--u[k].turns<=0)delete u[k];
+  });});
+  return st.apply(this,arguments);
+};
+
+/* ลาก: เพื่อนที่อยู่ติดกันกดปุ่ม แล้วเดิน Special kid จะตามมาช่องก่อนหน้า */
+const drag=document.createElement('button'),see=document.createElement('div');
+drag.style.cssText='position:fixed;left:8px;bottom:8px;width:auto;z-index:900;';
+see.style.cssText='position:fixed;right:8px;bottom:8px;z-index:900;max-width:60vw;padding:8px;border-radius:8px;background:var(--panel);border:1px solid var(--line);font-size:12px;white-space:pre-line;';
+drag.hidden=see.hidden=true;document.body.append(drag,see);
+const near=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y))===1;
+drag.onclick=()=>{
+  const p=state.units[state.currentIndex];if(!p||!isMyTurn()||locked(p))return;
+  const i=state.units.findIndex((u,i)=>is(u)&&i!==state.currentIndex&&ally(i,state.currentIndex)&&near(u,p));
+  if(i<0)return;
+  p.skDrag=p.skDrag&&p.skDrag.turn===state.turn?null:{i:i,turn:state.turn,x:p.x,y:p.y};
+  pushState();render();refresh();
+};
+const rd=render;
+render=function(){
+  const p=state&&state.units[state.currentIndex],g=p&&p.skDrag;
+  if(g&&g.turn===state.turn&&(p.x!==g.x||p.y!==g.y)){
+    const k=state.units[g.i];
+    if(is(k)&&!unitAt(g.x,g.y,g.i)&&!enemyAt(g.x,g.y)){k.x=g.x;k.y=g.y;}
+    g.x=p.x;g.y=p.y;pushState();
+  }
+  return rd.apply(this,arguments);
+};
+const rf=refresh;
+refresh=function(){
+  rf.apply(this,arguments);
+  const me=state.currentIndex,p=state.units[me],mine=!!p&&isMyTurn()&&state.winner==null;
+  const on=mine&&p.skDrag&&p.skDrag.turn===state.turn;
+  drag.hidden=!(mine&&(on||state.units.some((u,i)=>is(u)&&i!==me&&ally(i,me)&&near(u,p))));
+  drag.textContent=on?'✋ ปล่อย Special kid':'🤝 ลาก Special kid';
+  see.hidden=!(mine&&p.skSee);
+  if(!see.hidden)see.textContent='👀 คูลดาวน์ศัตรู\n'+state.units.map((u,i)=>u&&!ally(me,i)?nameOf(i)+': S1 '+u.cd1+' | S2 '+u.cd2+' | Ult '+u.cdUlt:null).filter(Boolean).join('\n');
+  if(!is(p))return;
+  const off=!mine||locked(p),g=id=>document.getElementById(id);
+  g('lb1').textContent='สกิล1 มอง';
+  g('lb2').textContent='สกิล2 เตือน'+(p.cd2>0?' [CD '+p.cd2+']':'');
+  g('lbu').textContent='สกิล3 โคตรเตือน'+(p.cdUlt>0?' [CD '+p.cdUlt+']':'');
+  g('skill1').disabled=off||!!p.skSee;g('skill2').disabled=off||p.cd2>0;g('ult').disabled=off||p.cdUlt>0;
+};
+})();
+</script>
