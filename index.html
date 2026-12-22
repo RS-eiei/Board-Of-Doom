@@ -7715,7 +7715,7 @@ startTurn=function(np,idx){
 <script>
 /* Undying flame: HP ต่ำกว่า 50% ความเร็วเหลือ 1 และกลับเมื่อ HP ขึ้นมาเกิน 50% */
 function ffUndyUpdate(u){
-  if(!isFF(u)||!(u.hp>0))return;
+  if(!(u&&(u.charId==='flamefrags'||u.charId==='flamefrags2')&&u.hp>0))return;
   if(u.hp<u.maxHp*0.5){
     if(!u.ffUndy){u.ffUndy=true;u.ffMoveBase=u.move;u.move=1;if(u.baseMove!=null)u.baseMove=1;u.moveLeft=Math.min(u.moveLeft||0,1);log('🔥 Undying flame! ความเร็วเหลือ 1');}
   }else if(u.ffUndy){
