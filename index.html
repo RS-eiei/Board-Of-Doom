@@ -18643,13 +18643,13 @@ function spawn(){
     for(const r of [2,1,3])for(let dx=-r;dx<=r&&!spot;dx++)for(let dy=-r;dy<=r&&!spot;dy++)if(Math.max(Math.abs(dx),Math.abs(dy))===r&&ymFree(u.x+dx,u.y+dy))spot=[u.x+dx,u.y+dy];
     if(k<0||!spot)return;
     if(pair){u.x=bx-1;u.y=by;}
-    u.slSpawned=true;state.slZones=(state.slZones||[]).filter(z=>z.o!==i);const n=newUnit(k,'lunar');n.x=spot[0];n.y=spot[1];n.slOwner=i;state.units[k]=n;
+    u.slSpawned=true;state.slZones=(state.slZones||[]).filter(z=>z.o!==i);const n=newUnit(k,'lunar');n.x=spot[0];n.y=spot[1];n.slOwner=i;n.hand=u.hand;state.units[k]=n;
     if(state.teams)state.teams[k]=state.teams[i];
     log('🌙 Lunar ปรากฏตัวข้าง Solar');
   });
 }
 const clean=u=>{u.burns=[];u.weak=null;u.slow=null;u.fire=null;u.stunned=false;u.stunTurns=0;u.frozen=false;u.slBlind=null;u.slSeal=null;u.wdSeal=null;};
-const rBase=render;render=function(){if(document.getElementById('gameScreen').style.display==='block')spawn();state.units.forEach(u=>{if(u&&u.slWard>0)clean(u);});const out=rBase.apply(this,arguments);paintBoard();return out;};
+const rBase=render;render=function(){if(document.getElementById('gameScreen').style.display==='block')spawn();state.units.forEach(u=>{if(u&&u.slWard>0)clean(u);});state.units.forEach(u=>{if(sl(u)&&u.slOwner!=null&&state.units[u.slOwner]&&state.units[u.slOwner].hand)u.hand=state.units[u.slOwner].hand;});const out=rBase.apply(this,arguments);paintBoard();return out;};
 const stBase=startTurn;startTurn=function(np,idx){
    if(state.slZones)state.slZones=state.slZones.filter(z=>z.o!==idx||--z.n>0);
   if(np){if(np.slWard>0){clean(np);np.slWard--;}
